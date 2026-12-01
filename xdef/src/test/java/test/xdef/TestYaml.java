@@ -21,6 +21,12 @@ public class TestYaml extends XDTester {
     /** Run all tests. */
     @Override
     public void test() {
+        try {
+            Class.forName("org.yaml.snakeyaml.Yaml");
+        } catch (ClassNotFoundException ex) {
+            putInfo("YAML library is not available; tests skipped");
+            return;
+        }
         if (!_xdNS.startsWith("http://www.xdef.org/xdef/4.")) {
             return; // do not test versions 2.0, 2.1, and 3.1
         }
