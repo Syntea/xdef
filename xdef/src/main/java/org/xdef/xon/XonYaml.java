@@ -5,6 +5,11 @@ import java.io.Reader;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.xdef.msg.JSON;
 import org.xdef.sys.SRuntimeException;
 
@@ -83,9 +88,38 @@ public final class XonYaml {
     public static final Object parseYAML(final InputStream source) {
         prepareYAML();
         try {
-            return _yamlLoadInputStream.invoke(_yaml, source);
+            return yamlToJson(_yamlLoadInputStream.invoke(_yaml, source));
         } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException ex) {
             throw new RuntimeException(ex.getCause()!=null && ex.getCause().getMessage()!=null ? ex.getCause() : ex);
         }
+    }
+
+    /** Convert result of YAML parser to JSON.
+     * @param o result of YAML parser.
+     * @return JSON result.
+     */
+    private static Object yamlToJson(final Object o) {
+        if (null != o) {
+            if (o instanceof Map) {
+                Map<String, Object> result = new LinkedHashMap<>();
+                Map<?,?> map = ((Map) o);
+                for (Map.Entry en: map.entrySet()) {
+                    Object y = en.getKey();
+                    String key = (y instanceof byte[]) ? new String((byte[]) y, StandardCharsets.UTF_8): (String) y;
+                    result.put(key, yamlToJson(en.getValue()));
+                }
+                return result;
+            } else if (o instanceof List) {
+                List<Object> result = new ArrayList<>();
+                List list = (List) o;
+                for (Object x: list) {
+                    result.add(yamlToJson(x));
+                }
+                return result;
+            } else if (o instanceof byte[]) {
+                return new String((byte[]) o, StandardCharsets.UTF_8);
+            }
+        }
+        return o;
     }
 }
