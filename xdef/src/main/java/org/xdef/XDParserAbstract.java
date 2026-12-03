@@ -16,6 +16,7 @@ import static org.xdef.XDValueID.XD_PARSERESULT;
 import static org.xdef.XDValueID.XD_SHORT;
 import static org.xdef.XDValueID.XD_STRING;
 import static org.xdef.XDValueType.PARSER;
+import org.xdef.impl.XData;
 import static org.xdef.impl.code.CodeTable.LD_CONST;
 import org.xdef.impl.code.DefContainer;
 import org.xdef.impl.code.DefJNull;
@@ -332,6 +333,12 @@ public abstract class XDParserAbstract extends XDValueAbstract implements XDPars
         String s;
         if (xnode != null && (chsets = xnode.getXDPool().getLegalStringCharsets()) != null
             && chsets.length > 0 && (s = p.getParsedString()) != null && !s.isEmpty()) {
+            if (xnode.getXMNode() instanceof org.xdef.impl.XData) {
+                XData xd = (XData) xnode.getXMNode();
+                if (xd._ignoreCharset != 0 && xd._ignoreCharset == 'T') {
+                    return;
+                }
+            }
             for (Charset chset : chsets) {
                 if (s.equals(new String(s.getBytes(chset), chset))) {
                     return; // OK, charset found

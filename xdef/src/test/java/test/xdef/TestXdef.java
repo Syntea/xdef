@@ -2991,7 +2991,15 @@ public final class TestXdef extends XDTester {
             reporter.clear();
             // test string with code restrictions
             props.setProperty(XDConstants.XDPROPERTY_STRING_CODES, "ISO8859-2, ISO8859-5");
-            xd = XDFactory.compileXD(props, //string_codes
+            xd = XDFactory.compileXD(props,
+"<xd:def xmlns:xd='"+_xdNS+"' root='A'>\n" +
+"  <A><B xd:script='*;' a='? string(); option checkCharset' b='? string(); option ignoreCharset'/></A>\n" +
+"</xd:def>").createXDDocument();
+            parse(xd, "<A><B a = 'abcd'  b=''/></A>", reporter);
+            assertNoErrorsAndClear(reporter);
+            parse(xd, "<A><B a = 'النشر6ت'  b='النشر6ت'/></A>", reporter);
+            assertErrorsAndClear(reporter);
+            xd = XDFactory.compileXD(props,
 "<xd:def xmlns:xd='"+_xdNS+"' root='A'>\n" +
 "  <A><B xd:script='*;' a='? string();' b='? string() CHECK string(1);'/></A>\n" +
 "</xd:def>").createXDDocument();

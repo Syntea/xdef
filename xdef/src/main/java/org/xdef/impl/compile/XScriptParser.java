@@ -1724,6 +1724,7 @@ public class XScriptParser extends StringParser implements org.xdef.XDValueID {
         boolean nillable = false;
         boolean cdata = false;
         boolean noNull = false;
+        boolean ignoreCharset = false;
         while (_sym == IDENTIFIER_SYM || _sym == FORGET_SYM) {
             if (_sym == FORGET_SYM) {
                 if (kind != XMELEMENT) {
@@ -1912,6 +1913,15 @@ public class XScriptParser extends StringParser implements org.xdef.XDValueID {
                     error(XDEF.XDEF432,_idName);//Option &{0} redefinition
                 }
                 result._acceptNull = "acceptNull".equals(_idName) ? (byte) 'T' : (byte) 'F';
+            } else if ("ignoreCharset".equals(_idName) || "checkCharset".equals(_idName)) {
+                if (ignoreCharset) {
+                    error(XDEF.XDEF432,_idName);//Option &{0} redefinition
+                }
+                if (kind != XMTEXT && kind != XMATTRIBUTE) {
+                    error(XDEF.XDEF411, _idName); //The token '&{0}' is not allowed here
+                } else {
+                    result._ignoreCharset = "ignoreCharset".equals(_idName) ? (byte) 'T' : (byte) 'F';
+                }
             } else {
                 error(XDEF.XDEF433, _idName); //Unknown option '&{0}'
             }
