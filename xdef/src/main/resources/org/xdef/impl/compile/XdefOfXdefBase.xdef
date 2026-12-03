@@ -473,6 +473,7 @@ ValueOption ::= "preserveTextWhiteSpaces" | "ignoreTextWhiteSpaces" | "setTextUp
   | "ignoreAttrWhiteSpaces" | "cdata" | "setAttrUpperCase" | "setAttrLowerCase" | "trimAttr"
   | "noTrimAttr" | "ignoreEmptyAttributes" | "acceptEmptyAttributes" | "acceptQualifiedAttr"
   | "notAcceptQualifiedAttr" | "preserveTextCase" | "acceptNull" | "noNull"
+  | "ignoreCharset" | "checkCharset"
 
 Reference ::= "ref" S XPosition
 
