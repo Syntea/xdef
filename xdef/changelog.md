@@ -1,4 +1,5 @@
 # Version ${version}, release-date ${release.date}
+.
 
 # Version 42.2.50, release-date 2026-12-04
  * The `ignoreCharset` option has been added to the X-script for attributes or text nodes. This option causes
