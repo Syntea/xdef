@@ -135,6 +135,11 @@ public abstract class XDTester extends STester {
         return (String) result;
     }
 
+    /** Remove property value from tester.
+     * @param key name of property.
+     */
+    public final String removeProperty(final String key) {return (String) _props.remove(key.replace('.', '_'));}
+
     /** Get value of tester property.
      * @param key name of property.
      * @return value of property.
