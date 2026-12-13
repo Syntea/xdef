@@ -2,7 +2,6 @@ package org.xdef.sys;
 
 import java.io.IOException;
 import org.xdef.msg.SYS;
-import org.xdef.xml.KXmlUtils;
 import java.io.OutputStream;
 
 /** Writer of binary form of report data.
@@ -39,18 +38,18 @@ public class BinReportWriter implements ReportWriter {
         for (int i = 0; (rep=reader.getReport()) != null;) {
             if (i >= MAX_REPORTS) {
                 sb.append("\n&{&&");
-                sb.append(KXmlUtils.toXmlText(Report.text(null, "...").toXmlString(),'"',true));
+                sb.append(Report.toXmlText(Report.text(null, "...").toXmlString(),'"',true));
                 sb.append("&}");
                 sb.append("\n&{&&");
                 //Too many errors
-                sb.append(KXmlUtils.toXmlText(Report.error(SYS.SYS013).toXmlString(),'"',true));
+                sb.append(Report.toXmlText(Report.error(SYS.SYS013).toXmlString(),'"',true));
                 sb.append("&}");
                 break;
             } else if (warnings || rep.getType() == Report.ERROR || rep.getType() == Report.LIGHTERROR
                 || rep.getType() == Report.FATAL) {
                 i++;
                 sb.append("\n&{&&");
-                sb.append(KXmlUtils.toXmlText(rep.toXmlString(),'"',true));
+                sb.append(Report.toXmlText(rep.toXmlString(),'"',true));
                 sb.append("&}");
             }
         }

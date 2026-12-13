@@ -182,8 +182,7 @@ public class GenCollection {
         try {
             String[] srcs = new String[sources.size()];
             sources.toArray(srcs);
-            Element collection = genCollection(srcs,
-                resolveMacros, removeActions, genModelVariants);
+            Element collection = genCollection(srcs, resolveMacros, removeActions, genModelVariants);
             if (collection == null) {
                 throw new RuntimeException("No collection generated\n" + INFO);
             }

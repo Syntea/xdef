@@ -138,7 +138,7 @@ public class TestKDOMBuilder extends XDTester {
             assertEq("b", el.getTagName());
             el.setAttribute("x", " ' a\r\n\tb ' ");
             assertEq(" ' a\r\n\tb ' ", el.getAttribute("x"));
-            assertEq("<b att=\"2\" x=\" ' a&#13;&#10;&#9;b ' \"/>", KXmlUtils.nodeToString(el));
+            assertEq("<b att=\"2\" x=\" ' a&#xd;&#xa;&#x9;b ' \"/>", KXmlUtils.nodeToString(el));
         } catch (ParserConfigurationException | DOMException ex) {fail(ex);}
         KDOMBuilder builder;
         DOMImplementation di;

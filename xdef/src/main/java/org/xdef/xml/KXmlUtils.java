@@ -13,6 +13,7 @@ import java.io.OutputStreamWriter;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.net.URL;
+import java.nio.charset.Charset;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
@@ -131,109 +132,6 @@ public final class KXmlUtils extends KDOMUtils {
         return result;
     }
 
-    /** Return a string in the XML format. All occurrences of special characters (&lt;,&gt;,&amp;,",')
-     * are replaced with entity references. If the argument "ignoreWhiteSpaces" is true all ignorable
-     * white spaces are removed. If the argument delimiter is "&lt;" the result string is created for
-     * a text node, otherwise it will be created as a value of attribute and* delimiter occurrence will
-     * be transformed to the appropriate predefined entity. Note that the argument shouldn't contain
-     * an entity reference or character reference.
-     * @param delimiter attributes: '"' or "'", text nodes: '&lt;'.
-     * @param ignoreSpaces If true all ignorable white spaces are removed.
-     * @param value The original string.
-     * @return The string in canonical form.
-     */
-    public static final String toXmlText(final String value, final char delimiter,final boolean ignoreSpaces){
-        int len = value.length();
-        int ndx = 0;
-        int specialChar;
-        String specials;
-        if (delimiter == '<') {
-            specials = "<&>";
-        } else {
-            specials = "<&" + delimiter;
-        }
-        for (char c = 0; c < ' '; c++) {
-            if (delimiter != '<' || c != '\n') {
-                specials += c;
-            }
-        }
-        if (ignoreSpaces) {
-            specials += ' ';
-            if (delimiter == '<') {
-                specials += '\n';
-            }
-        }
-        //check special characters
-        loop: {
-            while (ndx < len) {
-                if ((specialChar = specials.indexOf(value.charAt(ndx++))) >= 0){
-                    break loop; //first occurrence of special character
-                }
-            }
-            return value; //no special characters found
-        }
-        int lastndx;
-        if (ndx == 1 && specials.charAt(specialChar) <= ' ') {
-            while (ndx < len && (specialChar = " \n".indexOf(value.charAt(ndx))) >= 0) {
-                ndx++;
-            }
-            lastndx = ndx;
-        } else {
-            lastndx = 0;
-        }
-        StringBuilder sb = new StringBuilder(value.length() + 16);
-        for (;;) {
-            if (specialChar >= 0) {
-                if (lastndx < ndx -1) {
-                    sb.append(value.substring(lastndx,ndx - 1));
-                }
-                char c;
-                switch (c = specials.charAt(specialChar)) {
-                    case '<': sb.append("&lt;"); break;
-                    case '&': sb.append("&amp;"); break;
-                    case '\'': sb.append("&apos;"); break;
-                    case '"': sb.append("&quot;"); break;
-                    case '>':  //in the text value can't be "]]>"
-                        if (delimiter == '<' &&
-                            ndx > 2 && value.charAt(ndx - 2) == ']' &&
-                            value.charAt(ndx - 3) == ']') {
-                            sb.append("&gt;");
-                        } else {
-                            sb.append('>');
-                        }
-                        break;
-                    default:
-                        if (c==' ' || delimiter=='<' && (c=='\n' || c=='\t')) {
-                            while (ndx < len && ((c = value.charAt(ndx)) == ' '
-                                || (c=='\n' || c=='\t'))) {
-                                ndx++;
-                            }
-                            if (ndx < len) {
-                                sb.append(' ');
-                            }
-                        } else {
-                            if ((c == '\n' || c == '\t') && delimiter == '<') {
-                                sb.append('\n');
-                            } else {
-                                sb.append("&#");
-                                sb.append(Integer.toString(c));
-                                sb.append(';');
-                            }
-                        }
-                }
-                lastndx = ndx;
-            }
-            if (ndx < len) {
-                specialChar = specials.indexOf(value.charAt(ndx++));
-            } else {
-                if (lastndx < len) {
-                    sb.append(value.substring(lastndx));
-                }
-                return sb.toString();
-            }
-        }
-    }
-
     /** Write XML header.
      * @param out where to write.
      * @param xmlVersion xml version.
@@ -244,15 +142,15 @@ public final class KXmlUtils extends KDOMUtils {
      */
     private static boolean writeXmlHdr(final Writer out,
         final String xmlVersion,
-        final String xmlEncoding,
+        final Charset xmlEncoding,
         final String indentStep) throws IOException {
-        if ("1.0".equals(xmlVersion) && (xmlEncoding == null || xmlEncoding.equalsIgnoreCase("UTF-8"))) {
+        if ("1.0".equals(xmlVersion) && (xmlEncoding == null || "UTF-8".equalsIgnoreCase(xmlEncoding.name()))) {
             return false;
         }
         out.write("<?xml version=\"");
         out.write(xmlVersion != null ? xmlVersion : "1.0");
         out.write("\" encoding=\"");
-        out.write(xmlEncoding != null ? xmlEncoding : "UTF-8");
+        out.write(xmlEncoding != null ? xmlEncoding.name() : "UTF-8");
         out.write("\"?>");
         if (indentStep != null) {
             out.write('\n');
@@ -262,19 +160,20 @@ public final class KXmlUtils extends KDOMUtils {
 
     /** Write text value.
      * @param out output writer for result.
+     * @param encoding encoding of writer.
      * @param text text value.
      * @param isCdata true if CDATA section.
      * @param indent indentation prefix or null.
-     * @param removeIgnorableWhiteSpaces if true all white space sequences are replaced by one space
-     * and value is trimmed.
+     * @param removeIgnorableSpaces if true all whitespace sequences are replaced by one space and value is trimmed.
      * @param lineLen length of source line.
      * @throws IOException if an error occurs.
      */
     private static void writeText(final Writer out,
+        final Charset encoding,
         final String text,
         final boolean isCdata,
         final String indent,
-        final boolean removeIgnorableWhiteSpaces,
+        final boolean removeIgnorableSpaces,
         final int lineLen) throws IOException {
         int len = text.length();
         int pos = (indent == null) ? 0 : indent.length();
@@ -300,8 +199,7 @@ public final class KXmlUtils extends KDOMUtils {
                     }
                     break;
                 case '>':
-                    if (j >= 2 &&
-                        (text.charAt(j-1) == ']' || text.charAt(j-2) == ']' )) {
+                    if (j >= 2 && (text.charAt(j-1) == ']' || text.charAt(j-2) == ']' )) {
                         if (isCdata) { // we must create other CDataSection
                             out.write("><!CDATA[");
                             pos += 9;
@@ -316,7 +214,7 @@ public final class KXmlUtils extends KDOMUtils {
                 case '\t':
                 case '\n':
                 case ' ':
-                    if (removeIgnorableWhiteSpaces) {
+                    if (removeIgnorableSpaces) {
                         if (indent != null && pos >= lineLen-1 && j + 1 < len) {
                             //wrap line
                             out.write(indent);
@@ -334,13 +232,21 @@ public final class KXmlUtils extends KDOMUtils {
                     }
                     break;
                 default:
-                    if (c < ' ') {
-                        out.write("&#");
-                        out.write(Integer.toString(c));
+                    if (c < ' ' || encoding != null && !encoding.newEncoder().canEncode(c)) {
+                        out.write("&#x");
+                        String hx = Integer.toHexString(c);
+                        out.write(hx);
                         out.write(';');
-                        pos += c < 10 ? 4 : 5;
+                        pos += hx.length() + 3;
                     } else {
-                        out.write(c);
+                        if (encoding != null && !encoding.newEncoder().canEncode(c)) {
+                            out.write("&#x");
+                            String hx = Integer.toHexString(c);
+                            out.write(hx);
+                            out.write(';');
+                        } else {
+                            out.write(c); //default print char
+                        }
                         pos++;
                     }
             }
@@ -353,7 +259,9 @@ public final class KXmlUtils extends KDOMUtils {
      * are replaced by one space.
      * @return quoted string with the created attribute value.
      */
-    private static String createAttrValue(String value, final boolean removeIgnorableWhiteSpaces) {
+    private static String createAttrValue(final String value,
+        final Charset encoding,
+        final boolean removeIgnorableWhiteSpaces) {
         String s = value;
         char delimiter = s.indexOf('"') < 0 ? '"' : s.indexOf('\'') < 0 ? '\'' : '"';
         if (removeIgnorableWhiteSpaces) {
@@ -374,17 +282,31 @@ public final class KXmlUtils extends KDOMUtils {
                             j++;
                         }
                     } else {
-                        sb.append(c); //default print char
+                        if (encoding != null && !encoding.newEncoder().canEncode(c)) {
+                            sb.append("&#x");
+                            String hx = Integer.toHexString(c);
+                            sb.append(hx);
+                            sb.append(';');
+                        } else {
+                            sb.append(c); //default print char
+                        }
                     }
                     continue;
             }
             if (c < ' ') {
-                sb.append("&#").append(Integer.toString(c)).append(';');
+                sb.append("&#x").append(Integer.toHexString(c)).append(';');
             } else {
                 if (c == delimiter) {
                     sb.append((delimiter == '"' ? "&quot;" : "&apos;"));
                 } else {
-                    sb.append(c);
+                    if (encoding != null && !encoding.newEncoder().canEncode(c)) {
+                        sb.append("&#x");
+                        String hx = Integer.toHexString(c);
+                        sb.append(hx);
+                        sb.append(';');
+                    } else {
+                        sb.append(c);
+                    }
                 }
             }
         }
@@ -398,6 +320,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @return string with source value of the attribute.
      */
     private static String createAttr(final Node attr,
+        final Charset encoding,
         final boolean removeIgnorableWhiteSpaces,
         final Map<String, String> namespaceMap,
         final Map<String, String> unresolved) {
@@ -411,7 +334,7 @@ public final class KXmlUtils extends KDOMUtils {
                 unresolved.put(xmlnsName, uri);
             }
         }
-        return name + "=" + createAttrValue(attr.getNodeValue(), removeIgnorableWhiteSpaces);
+        return name + "=" + createAttrValue(attr.getNodeValue(), encoding, removeIgnorableWhiteSpaces);
     }
 
     /** Write node as XML to output stream. Format of result will be indented if the argument indentStep
@@ -428,10 +351,12 @@ public final class KXmlUtils extends KDOMUtils {
      * @param comments if true comments are generated.
      * @param namespaceMap map of prefixes.
      * @param lineLen length of source line.
+     * @param lineLen length of source line.
+     * @param skipHdr if true XML header is not created (again).
      * @throws IOException if an error occurs.
      */
     private static void writeXml(final Writer out,
-        final String encoding,
+        final Charset encoding,
         final Node node,
         final String lineStart,
         final String indentStep,
@@ -439,12 +364,14 @@ public final class KXmlUtils extends KDOMUtils {
         final boolean removeIgnorableWhiteSpaces,
         final boolean comments,
         final Map<String, String> namespaceMap,
-        final int lineLen) throws IOException {
+        final int lineLen,
+        boolean skipHdr) throws IOException {
         // map valid for child nodes
         Map<String, String> newPrefixMap = new LinkedHashMap<>(namespaceMap);
         short type;
         String startLine = lineStart;
         String indent = indentStep;
+
         if ((type = node.getNodeType()) == Node.COMMENT_NODE && !comments) {
             return;
         }
@@ -467,10 +394,15 @@ public final class KXmlUtils extends KDOMUtils {
             }
         }
         switch (type) {
-            case Node.ATTRIBUTE_NODE:
+            case Node.ATTRIBUTE_NODE: {
+                String tagName = node.getNodeName();
+                if (encoding != null && !tagName.equals(new String(tagName.getBytes(encoding), encoding))) {
+                    throw new SIOException(XML.XML090, encoding.name());//Incorrect name of data encoding&{0}{: '}{'}
+                }
                 out.write(node.getNodeName() + "=");
-                out.write(createAttrValue(node.getNodeValue(), removeIgnorableWhiteSpaces));
+                out.write(createAttrValue(node.getNodeValue(), encoding, removeIgnorableWhiteSpaces));
                 break;
+            }
             case Node.COMMENT_NODE:
                 if (comments) {
                     out.write("<!--");
@@ -494,7 +426,8 @@ public final class KXmlUtils extends KDOMUtils {
                         removeIgnorableWhiteSpaces,
                         comments,
                         newPrefixMap,
-                        lineLen);
+                        lineLen,
+                        true);
                 }
                 NodeList nl = node.getChildNodes();
                 for (int i = 0, n = nl.getLength(); i < n; i++) {
@@ -508,7 +441,8 @@ public final class KXmlUtils extends KDOMUtils {
                             removeIgnorableWhiteSpaces,
                             comments,
                             newPrefixMap,
-                            lineLen);
+                            lineLen,
+                            true);
                     }
                 }
                 break;
@@ -550,11 +484,14 @@ public final class KXmlUtils extends KDOMUtils {
             }
             case Node.ELEMENT_NODE: {
                 Map<String, String> unresolved = new LinkedHashMap<>();
-                if (encoding != null) {
+                if (!skipHdr && encoding != null) {
                     writeXmlHdr(out, node.getOwnerDocument().getXmlVersion(), encoding, indentStep);
                 }
                 out.write('<');
                 String tagName = node.getNodeName();
+                if (encoding != null && !tagName.equals(new String(tagName.getBytes(encoding), encoding))) {
+                    throw new SIOException(XML.XML090, encoding.name());//Incorrect name of data encoding&{0}{: '}{'}
+                }
                 out.write(tagName);
                 NodeList nl = node.getChildNodes();
                 int numItems = nl.getLength();
@@ -573,7 +510,7 @@ public final class KXmlUtils extends KDOMUtils {
                         }
                     }
                     out.write(' ');
-                    String s = createAttr(nm.item(0), removeIgnorableWhiteSpaces, newPrefixMap, unresolved);
+                    String s = createAttr(nm.item(0), encoding, removeIgnorableWhiteSpaces, newPrefixMap, unresolved);
                     if (numAttrs > 1) {
                         String aindent;
                         if (startLine!=null) {
@@ -588,7 +525,7 @@ public final class KXmlUtils extends KDOMUtils {
                         String t = s;
                         for (; i < numAttrs; i++) {
                             t += ' ' + createAttr(nm.item(i),
-                                removeIgnorableWhiteSpaces, newPrefixMap, unresolved);
+                                encoding, removeIgnorableWhiteSpaces, newPrefixMap, unresolved);
                             if (alen>0 && alen + t.length() >= lineLen) {
                                 i = 1;
                                 t = s;
@@ -599,15 +536,14 @@ public final class KXmlUtils extends KDOMUtils {
                         for (; i < numAttrs; i++) {
                             out.write(aindent);
                             out.write(createAttr(nm.item(i),
-                                removeIgnorableWhiteSpaces, newPrefixMap, unresolved));
+                                encoding, removeIgnorableWhiteSpaces, newPrefixMap, unresolved));
                         }
                     } else {
                         out.write(s);
                     }
                 }
                 int ndx = tagName.indexOf(':');
-                String xmlnsAttrName =
-                    "xmlns" + (ndx >= 0 ? ':' + tagName.substring(0, ndx) : "");
+                String xmlnsAttrName = "xmlns" + (ndx >= 0 ? ':' + tagName.substring(0, ndx) : "");
                 String uri = node.getNamespaceURI();
                 if (uri == null) {
                     uri = "";
@@ -621,7 +557,7 @@ public final class KXmlUtils extends KDOMUtils {
                     String key = e.getKey();
                     String value = e.getValue();
                     newPrefixMap.put(key, value);
-                    String s = key + "=" + createAttrValue(value, false);
+                    String s = key + "=" + createAttrValue(value, encoding, false);
                     if (first && numAttrs <= 1 && alen + s.length() < lineLen) {
                         out.write(' ');
                         first = false;
@@ -646,7 +582,7 @@ public final class KXmlUtils extends KDOMUtils {
                             && s.indexOf('\n') < 0 && s.indexOf('\t') < 0) {
                             //write text on the same line as element start
                             out.write('>');
-                            writeText(out, s, false, null, removeIgnorableWhiteSpaces, lineLen);
+                            writeText(out, encoding, s, false, null, removeIgnorableWhiteSpaces, lineLen);
                             out.write("</");
                             out.write(tagName);
                             out.write('>');
@@ -660,8 +596,8 @@ public final class KXmlUtils extends KDOMUtils {
                         if (item.getNodeType() == Node.TEXT_NODE) {
                             int len;
                             String s = item.getNodeValue();
-                            if (s == null || (len=(s=removeIgnorableWhiteSpaces || indent!=null
-                                                ? s.trim() : s).length()) == 0) {
+                            if (s == null || (len=(s=removeIgnorableWhiteSpaces
+                                || indent!=null ? s.trim() : s).length()) == 0) {
                                 continue;
                             }
                             if (numItems == 1 && indent != null && startLine != null
@@ -670,7 +606,7 @@ public final class KXmlUtils extends KDOMUtils {
                                 if (removeIgnorableWhiteSpaces) {
                                     out.write(newIndent);
                                 }
-                                writeText(out, s, false, newIndent, removeIgnorableWhiteSpaces, lineLen);
+                                writeText(out, encoding, s, false, newIndent, removeIgnorableWhiteSpaces, lineLen);
                                 if (removeIgnorableWhiteSpaces) {
                                     out.write(startLine);
                                 }
@@ -681,7 +617,7 @@ public final class KXmlUtils extends KDOMUtils {
                             }
                         }
                         writeXml(out,
-                            null,
+                            encoding,
                             item,
                             newIndent,
                             indent,
@@ -689,7 +625,8 @@ public final class KXmlUtils extends KDOMUtils {
                             removeIgnorableWhiteSpaces,
                             comments,
                             newPrefixMap,
-                            lineLen);
+                            lineLen,
+                            true);
                     }
                     if (indent != null) {
                         out.write(startLine);
@@ -709,7 +646,7 @@ public final class KXmlUtils extends KDOMUtils {
                     NodeList nl = node.getChildNodes();
                     for (int i = 0, j = nl.getLength(); i < j; i++) {
                         writeXml(out,
-                            null,
+                            encoding,
                             nl.item(i),
                             null,
                             null,
@@ -717,7 +654,8 @@ public final class KXmlUtils extends KDOMUtils {
                             false,
                             false,
                             newPrefixMap,
-                            lineLen);
+                            lineLen,
+                            true);
                     }
                 }
                 break;
@@ -737,12 +675,12 @@ public final class KXmlUtils extends KDOMUtils {
                     while ((ndx = s.indexOf("]]>", oldx)) >= 0) {
                         out.write("<![CDATA[");
                         writeText(out,
-                            s.substring(oldx, ndx + 2), true, startLine, removeIgnorableWhiteSpaces, lineLen);
+                            encoding, s.substring(oldx, ndx + 2), true, startLine, removeIgnorableWhiteSpaces, lineLen);
                         out.write("]]>");
                         oldx = ndx + 2;
                     }
                     out.write("<![CDATA[");
-                    writeText(out, s.substring(oldx), true, startLine, removeIgnorableWhiteSpaces, lineLen);
+                    writeText(out, encoding, s.substring(oldx), true, startLine, removeIgnorableWhiteSpaces, lineLen);
                     out.write("]]>");
                     break;
                 }
@@ -754,7 +692,7 @@ public final class KXmlUtils extends KDOMUtils {
                         break;
                     }
                 }
-                writeText(out, s, false, startLine, removeIgnorableWhiteSpaces, lineLen);
+                writeText(out, encoding, s, false, startLine, removeIgnorableWhiteSpaces, lineLen);
                 break;
             }
             case Node.PROCESSING_INSTRUCTION_NODE:
@@ -792,7 +730,7 @@ public final class KXmlUtils extends KDOMUtils {
         final boolean removeIgnorableWhiteSpaces,
         final boolean comments) throws IOException {
         writeXml(out,
-            encoding,
+            encoding == null ? Charset.forName("UTF-8") : Charset.forName(encoding),
             node,
             null, //line indent
             indentStep,
@@ -800,7 +738,8 @@ public final class KXmlUtils extends KDOMUtils {
             removeIgnorableWhiteSpaces,
             comments,
             ROOT_NSPREFIXMAP,
-            LINELENGTH);
+            LINELENGTH,
+            false);
         out.flush();
     }
 
@@ -812,8 +751,7 @@ public final class KXmlUtils extends KDOMUtils {
     public static final void writeXml(final OutputStreamWriter out, final Node node) throws IOException {
         String encoding = KCharsetNames.getXmlEncodingName(out.getEncoding());
         if (encoding == null) {
-            //Incorrect name of data encoding&{0}{: '}{'}
-            throw new SIOException(XML.XML090, out.getEncoding());
+            throw new SIOException(XML.XML090, out.getEncoding());//Incorrect name of data encoding&{0}{: '}{'}
         }
         writeXml(out, encoding, node, null, true, true, true);
         out.flush();
@@ -822,25 +760,24 @@ public final class KXmlUtils extends KDOMUtils {
     /** Write node in XML format.
      * @param out output writer used for result.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indenting if true the output will be indented.
+     * @param indent if true the output will be indented.
      * @param removeIgnorableWhiteSpaces if true all white space sequences are replaced by one space.
      * @param comments if true comment nodes are written to output.
      * @throws IOException if on I/O error occurs.
      */
     public static final void writeXml(final OutputStreamWriter out,
         final Node node,
-        final boolean indenting,
+        final boolean indent,
         final boolean removeIgnorableWhiteSpaces,
         final boolean comments) throws IOException {
         String encoding = KCharsetNames.getXmlEncodingName(out.getEncoding());
         if (encoding == null) {
-            //Incorrect name of data encoding&{0}{: '}{'}
-            throw new SIOException(XML.XML090, out.getEncoding());
+            throw new SIOException(XML.XML090, out.getEncoding());//Incorrect name of data encoding&{0}{: '}{'}
         }
         writeXml(out,
             encoding, //encoding
             node,
-            (indenting ? "  " : null), //indentStep
+            (indent ? "  " : null), //indentStep
             true,  //canonical
             removeIgnorableWhiteSpaces,
             comments);
@@ -851,23 +788,23 @@ public final class KXmlUtils extends KDOMUtils {
      * @param fname output file name.
      * @param encoding character set name.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indenting if true the output will be indented.
+     * @param indent if true the output will be indented.
      * @param comments if true comment nodes are written to output.
      * @throws IOException if an I/O error occurs.
      */
     public static final void writeXml(final String fname,
         final String encoding,
         final Node node,
-        final boolean indenting,
+        final boolean indent,
         final boolean comments) throws IOException {
         try (FileOutputStream fos = new FileOutputStream(fname);
             OutputStreamWriter out = new OutputStreamWriter(fos,encoding)) {
             writeXml(out,
                 encoding,
                 node,
-                (indenting ? "  " : null), //indentStep
+                (indent ? "  " : null), //indentStep
                 true, //canonical
-                indenting, //removeIgnorableWhiteSpaces
+                indent, //removeIgnorableWhiteSpaces
                 comments);
         }
     }
@@ -875,15 +812,15 @@ public final class KXmlUtils extends KDOMUtils {
     /** Write element in XML format in UTF-8.
      * @param fname output file name.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indenting if true the output will be indented.
+     * @param indent if true the output will be indented.
      * @param comments if true comment nodes are written to output.
      * @throws IOException if an I/O error occurs
      */
     public static final void writeXml(final String fname,
         final Node node,
-        final boolean indenting,
+        final boolean indent,
         final boolean comments) throws IOException {
-        writeXml(fname, "UTF-8", node, indenting, comments);
+        writeXml(fname, "UTF-8", node, indent, comments);
     }
 
     /** Write element in XML format in given character set.
@@ -892,8 +829,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param node org.w3c.dom.Node to be converted.
      * @throws IOException if an I/O error occurs
      */
-    public static final void writeXml(final String fname, final String encoding, final Node node)
-        throws IOException {
+    public static final void writeXml(final String fname, final String encoding, final Node node) throws IOException {
         writeXml(fname, encoding, node, false, true);
     }
 
@@ -910,23 +846,23 @@ public final class KXmlUtils extends KDOMUtils {
      * @param file output file.
      * @param encoding character set name.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indenting if true the output will be indented.
+     * @param indent if true the output will be indented.
      * @param comments if true comment nodes are written to output.
      * @throws IOException if an I/O error occurs
      */
     public static final void writeXml(final File file,
         final String encoding,
         final Node node,
-        final boolean indenting,
+        final boolean indent,
         final boolean comments) throws IOException {
-        writeXml(file, encoding, node, indenting, comments, LINELENGTH);
+        writeXml(file, encoding, node, indent, comments, LINELENGTH);
     }
 
     /** Write node in XML format.
      * @param file output file.
      * @param encoding character set name.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indenting if true the output will be indented.
+     * @param indent if true the output will be indented.
      * @param comments if true comment nodes are written to output.
      * @param lineLen length of source line.
      * @throws IOException if an I/O error occurs
@@ -934,21 +870,22 @@ public final class KXmlUtils extends KDOMUtils {
     public static final void writeXml(final File file,
         final String encoding,
         final Node node,
-        final boolean indenting,
+        final boolean indent,
         final boolean comments,
         final int lineLen) throws IOException {
         try (FileOutputStream fos = new FileOutputStream(file);
             OutputStreamWriter out = new OutputStreamWriter(fos, encoding)) {
             writeXml(out,
-                encoding,
+                Charset.forName(out.getEncoding()),
                 node,
                 null, //line indent
-                (indenting ? "  " : null),//indentStep
+                (indent ? "  " : null),//indentStep
                 true, //canonical
-                indenting, //removeIgnorableWhiteSpaces
+                indent, //removeIgnorableWhiteSpaces
                 comments,
                 ROOT_NSPREFIXMAP,
-                lineLen);
+                lineLen,
+                false);
             out.flush();
         }
     }
@@ -959,8 +896,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param node org.w3c.dom.Node to be converted.
      * @throws IOException if an I/O error occurs.
      */
-    public static final void writeXml(final File file, final String encoding, final Node node)
-        throws IOException {
+    public static final void writeXml(final File file, final String encoding, final Node node) throws IOException {
         writeXml(file, encoding, node, false, true);
     }
 
@@ -976,8 +912,7 @@ public final class KXmlUtils extends KDOMUtils {
     /** Create string in XML format from given argument.
      * Output format may be either not indented (and without inserted new lines) or in the intended form.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indent If this parameter is set to true the output string is in indented format, otherwise
-     * no indentation is generated.
+     * @param indent If this parameter is set to true the output string is in indented format.
      * @param removeIgnorableWhiteSpaces if true all white space sequences are replaced by one space.
      * @param comments if true comment nodes are written to output.
      * @return string with the XML representation of the parameter element.
@@ -992,8 +927,7 @@ public final class KXmlUtils extends KDOMUtils {
     /** Create string in XML format from given argument. Output format may be either not indented (and without
      * inserted new lines) or in the intended form.
      * @param node org.w3c.dom.Node to be converted.
-     * @param indent If this parameter is set to true the output string is
-     * in indented format, otherwise in no indentation is generated.
+     * @param indent If this parameter is set to true the output string is in indented format.
      * @param removeIgnorableWhiteSpaces if true all white space sequences are replaced by one space.
      * @param comments if true comment nodes are written to output.
      * @param lineLen length of source line.
@@ -1015,7 +949,8 @@ public final class KXmlUtils extends KDOMUtils {
                 removeIgnorableWhiteSpaces,
                 comments,
                 ROOT_NSPREFIXMAP,
-                lineLen);
+                lineLen,
+                false);
             return wr.toString();
         } catch (IOException ex) {return null;} //never happens
     }
@@ -1023,8 +958,7 @@ public final class KXmlUtils extends KDOMUtils {
     /** Create string in XML format from given argument. The output format may be either not indented (without
      * inserted new lines) or in the intended form.
      * @param node org.w3c.dom.Node to be converted to the string.
-     * @param indent If this parameter is set to true the output string is in indented format, otherwise
-     * no indentation is generated.
+     * @param indent If this parameter is set to true the output string is in indented format.
      * @return string with the XML representation of the parameter element.
      */
     public static final String nodeToString(final Node node, final boolean indent) {
@@ -1038,8 +972,9 @@ public final class KXmlUtils extends KDOMUtils {
                 true, //canonical
                 indent, //removeIgnorableWhiteSpaces
                 true, //comments
-                ROOT_NSPREFIXMAP,
-                LINELENGTH); // map of prefixes
+                ROOT_NSPREFIXMAP,// map of prefixes
+                LINELENGTH,
+                false);
             return caw.toString();
         } catch (IOException ex) {return null;} //never happens
     }
@@ -1049,22 +984,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param node node to be converted to the string.
      * @return string with the XML representation of the parameter element.
      */
-    public static final String nodeToString(final Node node) {
-        try {
-            StringWriter caw = new StringWriter();
-            writeXml(caw,
-                null, //encoding
-                node,
-                null, //linePrefix
-                null, //indentStep
-                true, //canonical
-                false, //removeIgnorableWhiteSpaces
-                true, //comments
-                ROOT_NSPREFIXMAP, // root prefix map
-                LINELENGTH); // source line length
-            return caw.toString();
-        } catch (IOException ex) {return null;} //never happens
-    }
+    public static final String nodeToString(final Node node) {return nodeToString(node, false);}
 
     /** Parse source file or a string with XMLke format and create org.w3c.dom.Document
      * (i.e. it starts with '&lt;').
@@ -1167,17 +1087,15 @@ public final class KXmlUtils extends KDOMUtils {
     /** Parse source file with XML and return org.w3c.dom.Document.
      * @param in input stream with the source XML.
      * @param comments if true comment nodes are written to result.
-     * @param closeStream if true the input stream is closed after parsing.
+     * @param clsInput if true the input stream is closed after parsing.
      * @return parsed document.
      * @throws SRuntimeException if an error occurs.
      */
-    public static final Document parseXml(final java.io.InputStream in,
-        final boolean comments,
-        final boolean closeStream) {
+    public static final Document parseXml(final java.io.InputStream in, final boolean comments, final boolean clsInput){
         KDOMBuilder b = new KDOMBuilder();
         b.setNamespaceAware(true);
         b.setIgnoringComments(comments);
-        return b.parse(in, closeStream);
+        return b.parse(in, clsInput);
     }
 
     /** Append an element from the argument what at the child list of the element from argument where.
@@ -1222,7 +1140,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter report writer or null and ArrayReporter is created.
      * @return report writer with results of comparing.
      */
-    public static ReportWriter compareElements(final File xml_A,final File xml_B,final ReportWriter reporter){
+    public static ReportWriter compareElements(final File xml_A,final File xml_B,final ReportWriter reporter) {
         return compareElements(xml_A, xml_B, false, reporter);
     }
 
@@ -1285,9 +1203,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param trimText if true then all text values are rimmed before comparing.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final String xml_A,
-        final String xml_B,
-        final boolean trimText) {
+    public static final ReportWriter compareElements(final String xml_A, final String xml_B, final boolean trimText) {
         return compareElements(xml_A, xml_B, trimText, null);
     }
 
@@ -1336,18 +1252,15 @@ public final class KXmlUtils extends KDOMUtils {
      * messages with differences.
      * @param elem_A the first element.
      * @param elem_B the second element.
-     * @param trimText if true then text values are trimmed before comparing
+     * @param trimTxt if true then text values are trimmed before comparing
      * and empty text nodes are removed.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final Element elem_A,
-        final Element elem_B,
-        final boolean trimText) {
-        return compareElements(elem_A, elem_B, trimText, null);
+    public static final ReportWriter compareElements(final Element elem_A, final Element elem_B, final boolean trimTxt){
+        return compareElements(elem_A, elem_B, trimTxt, null);
     }
 
-    /** Compare XML elements. The result is reporter which contains error
-     * messages with differences.
+    /** Compare XML elements. The result is reporter which contains error messages with differences.
      * @param elem_A the first element.
      * @param elem_B the second element.
      * @param trimText if true then text values are trimmed before comparing
@@ -1393,10 +1306,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter report writer or null and ArrayReporter is created.
      * @return report writer with results of comparing.
      */
-    public static ReportWriter compareElements(
-        final Element elem_A,
-        final Element elem_B,
-        final ReportWriter reporter) {
+    public static ReportWriter compareElements(final Element elem_A, final Element elem_B, final ReportWriter reporter){
         ReportWriter r = reporter == null ? new ArrayReporter() : reporter;
         if (elem_A == null) {
             r.error(null, "A is null");
@@ -1428,9 +1338,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param trimText if true then text values are trimmed before comparing.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final String A,
-        final Element elem_B,
-        final boolean trimText) {
+    public static final ReportWriter compareElements(final String A, final Element elem_B, final boolean trimText) {
         return compareElements(parseXml(A).getDocumentElement(), elem_B, trimText, null);
     }
 
@@ -1454,9 +1362,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter report writer or null and ArrayReporter is created.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final String A,
-        final Element elem_B,
-        ReportWriter reporter) {
+    public static final ReportWriter compareElements(final String A, final Element elem_B, ReportWriter reporter) {
         return compareElements(parseXml(A).getDocumentElement(), elem_B, reporter);
     }
 
@@ -1480,9 +1386,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param trimText if true then text values are trimmed before comparing.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final Element elem_A,
-        final String B,
-        final boolean trimText) {
+    public static final ReportWriter compareElements(final Element elem_A, final String B, final boolean trimText) {
         return compareElements(elem_A, parseXml(B).getDocumentElement(), trimText, null);
     }
 
@@ -1492,9 +1396,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter report writer or null and ArrayReporter is created.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final Element elem_A,
-        final String B,
-        ReportWriter reporter) {
+    public static final ReportWriter compareElements(final Element elem_A, final String B, ReportWriter reporter) {
         return compareElements(elem_A, parseXml(B).getDocumentElement(),reporter);
     }
 
@@ -1503,8 +1405,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param B source string with the second element.
      * @return report writer with results of comparing.
      */
-    public static final ReportWriter compareElements(final Element elem_A,
-        final String B) {
+    public static final ReportWriter compareElements(final Element elem_A, final String B) {
         return compareElements(elem_A, parseXml(B).getDocumentElement());
     }
 
@@ -1515,7 +1416,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter report writer.
      * @return true if elements are equal, otherwise false.
      */
-    public static boolean cmpElements(final Element elem_A, final Element elem_B,final ReportWriter reporter){
+    public static boolean cmpElements(final Element elem_A, final Element elem_B, final ReportWriter reporter) {
         try {
             if (!elem_A.getNodeName().equals(elem_B.getNodeName())) {
                 reporter.error(null, "A: " + elem_A.getNodeName() + ", B: " + elem_B.getNodeName());
@@ -1541,9 +1442,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter The report writer.
      * @return true if lists are equal, otherwise false.
      */
-    private static boolean cmpAttrLists(final Element elem_A,
-        final Element elem_B,
-        final ReportWriter reporter) {
+    private static boolean cmpAttrLists(final Element elem_A, final Element elem_B, final ReportWriter reporter) {
         NamedNodeMap nlA = elem_A.getAttributes();
         NamedNodeMap nlB = elem_B.getAttributes();
         int lenA = nlA.getLength();
@@ -1609,9 +1508,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @param reporter report writer.
      * @return true if lists are equal, otherwise false.
      */
-    private static boolean cmpChildNodes(final Element elem_A,
-        final Element elem_B,
-        final ReportWriter reporter) {
+    private static boolean cmpChildNodes(final Element elem_A, final Element elem_B, final ReportWriter reporter) {
         NodeList nlA = elem_A.getChildNodes();
         NodeList nlB = elem_B.getChildNodes();
         if (nlA.getLength() != nlB.getLength()) {
@@ -1687,9 +1584,7 @@ public final class KXmlUtils extends KDOMUtils {
      * @return report writer with results of comparing.
      */
     @Deprecated
-    public static final ReportWriter compareXML(final String xml_A,
-        final String xml_B,
-        final boolean trimText) {
+    public static final ReportWriter compareXML(final String xml_A, final String xml_B, final boolean trimText) {
         return compareElements(xml_A, xml_B, trimText);
     }
 

@@ -16,6 +16,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
+import org.xdef.sys.Report;
 import org.xdef.sys.ReportWriter;
 import static org.xdef.sys.STester.runTest;
 
@@ -37,27 +38,27 @@ public class TestKXmlUtils extends STester {
         Element el, root, child;
         ReportWriter cmpResult;
         try { //toXmlText
-            s = KXmlUtils.toXmlText("<&'\"", '<', false);
+            s = Report.toXmlText("<&'\"", '<', false);
             assertEq("&lt;&amp;'\"", s);
-            s = KXmlUtils.toXmlText("]>", '<', false);
+            s = Report.toXmlText("]>", '<', false);
             assertEq("]>", s);
-            s = KXmlUtils.toXmlText("abc]>",'<', false);
+            s = Report.toXmlText("abc]>",'<', false);
             assertEq("abc]>", s);
-            s = KXmlUtils.toXmlText("]]>", '<', false);
+            s = Report.toXmlText("]]>", '<', false);
             assertEq("]]&gt;", s);
-            s = KXmlUtils.toXmlText("]]>x", '<', false);
+            s = Report.toXmlText("]]>x", '<', false);
             assertEq("]]&gt;x", s);
-            s = KXmlUtils.toXmlText("abc]]>", '<', false);
+            s = Report.toXmlText("abc]]>", '<', false);
             assertEq("abc]]&gt;", s);
-            s = KXmlUtils.toXmlText("abc]]><", '<', false);
+            s = Report.toXmlText("abc]]><", '<', false);
             assertEq("abc]]&gt;&lt;", s);
-            s = KXmlUtils.toXmlText("<&'\"", '"', false);
+            s = Report.toXmlText("<&'\"", '"', false);
             assertEq("&lt;&amp;'&quot;", s);
-            s = KXmlUtils.toXmlText("<&'\"", '\'', false);
+            s = Report.toXmlText("<&'\"", '\'', false);
             assertEq("&lt;&amp;&apos;\"", s);
-            s = KXmlUtils.toXmlText("abc]]><x", '"', false);
+            s = Report.toXmlText("abc]]><x", '"', false);
             assertEq("abc]]>&lt;x", s);
-            s = KXmlUtils.toXmlText("abc]]><x&", '"', false);
+            s = Report.toXmlText("abc]]><x&", '"', false);
             assertEq("abc]]>&lt;x&amp;", s);
             doc = KXmlUtils.parseXml("<a>]]&gt;</a>");
             s = doc.getDocumentElement().getChildNodes().item(0).getNodeValue();
@@ -83,8 +84,7 @@ public class TestKXmlUtils extends STester {
         try { // namespace
             source =
 "<root atr=\"atr1\" xmlns=\"a\">\n"+
-"  <child xmlns:u=\"t\" childAtr1='atr1' u:childAtr2='atr3'\n"+
-"         v:childAtr2=\"atr2\" xmlns:v=\"t\">\n"+
+"  <child xmlns:u=\"t\" childAtr1='atr1' u:childAtr2='atr3' v:childAtr2=\"atr2\" xmlns:v=\"t\">\n"+
 "    This is text1...\n"+
 "  </child>\n"+
 " This is text2...\n"+
