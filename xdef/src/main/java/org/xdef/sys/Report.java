@@ -3,7 +3,6 @@ package org.xdef.sys;
 import org.xdef.XDConstants;
 import org.xdef.msg.SYS;
 import org.xdef.sys.RegisterReportTables.ReportTable;
-import org.xdef.xml.KXmlUtils;
 import java.io.CharArrayWriter;
 import java.io.File;
 import java.io.IOException;
@@ -474,17 +473,17 @@ public class Report {
         sb.append("<");
         sb.append((char) _type);
         if (_type == STRING) {
-            sb.append(">").append(KXmlUtils.toXmlText(_text, '<', false));
+            sb.append(">").append(toXmlText(_text, '<', false));
             return sb.append("</S>").toString();
         }
         if (_reportID != null && _reportID.length() > 0) {
             sb.append(" id=\"").append(_reportID).append('"');
         }
         if (_text != null && _text.length() > 0) {
-            sb.append(" txt=\"").append(KXmlUtils.toXmlText(_text, '"', false)).append('"');
+            sb.append(" txt=\"").append(toXmlText(_text, '"', false)).append('"');
         }
         if (_modification != null) {
-            sb.append(" mod=\"").append(KXmlUtils.toXmlText(_modification, '"', false)).append('"');
+            sb.append(" mod=\"").append(toXmlText(_modification, '"', false)).append('"');
         }
         if (_timeMillis != -1L) {
             sb.append(" time=\"").append(Long.toHexString(_timeMillis)).append('"');
@@ -736,6 +735,106 @@ public class Report {
      * @return generated report.
      */
     public static final Report string(final long id, final Object... mod) {return new Report(STRING,id,mod);}
+
+    /** Return a string in the XML format. All occurrences of special characters (&lt;,&gt;,&amp;,",')
+     * are replaced with entity references. If the argument "ignoreWhiteSpaces" is true all ignorable
+     * white spaces are removed. If the argument delimiter is "&lt;" the result string is created for
+     * a text node, otherwise it will be created as a value of attribute and* delimiter occurrence will
+     * be transformed to the appropriate predefined entity. Note that the argument shouldn't contain
+     * an entity reference or character reference.
+     * @param value The original string.
+     * @param delimiter attributes: '"' or "'", text nodes: '&lt;'.
+     * @param ignoreSpaces If true all ignorable white spaces are removed.
+     * @return The string in canonical form.
+     */
+    public static final String toXmlText(final String value, final char delimiter,final boolean ignoreSpaces) {
+        int len = value.length();
+        int ndx = 0;
+        int specialChar;
+        String specials;
+        if (delimiter == '<') {
+            specials = "<&>";
+        } else {
+            specials = "<&" + delimiter;
+        }
+        for (char c = 0; c < ' '; c++) {
+            if (delimiter != '<' || c != '\n') {
+                specials += c;
+            }
+        }
+        if (ignoreSpaces) {
+            specials += ' ';
+            if (delimiter == '<') {
+                specials += '\n';
+            }
+        }
+        //check special characters
+        loop: {
+            while (ndx < len) {
+                if ((specialChar = specials.indexOf(value.charAt(ndx++))) >= 0){
+                    break loop; //first occurrence of special character
+                }
+            }
+            return value; //no special characters found
+        }
+        int lastndx;
+        if (ndx == 1 && specials.charAt(specialChar) <= ' ') {
+            while (ndx < len && (specialChar = " \n".indexOf(value.charAt(ndx))) >= 0) {
+                ndx++;
+            }
+            lastndx = ndx;
+        } else {
+            lastndx = 0;
+        }
+        StringBuilder sb = new StringBuilder(value.length() + 16);
+        for (;;) {
+            if (specialChar >= 0) {
+                if (lastndx < ndx -1) {
+                    sb.append(value.substring(lastndx,ndx - 1));
+                }
+                char c;
+                switch (c = specials.charAt(specialChar)) {
+                    case '<': sb.append("&lt;"); break;
+                    case '&': sb.append("&amp;"); break;
+                    case '\'': sb.append("&apos;"); break;
+                    case '"': sb.append("&quot;"); break;
+                    case '>':  //in the text value can't be "]]>"
+                        if (delimiter == '<' && ndx > 2 && value.charAt(ndx - 2) == ']' && value.charAt(ndx - 3)==']') {
+                            sb.append("&gt;");
+                        } else {
+                            sb.append('>');
+                        }
+                        break;
+                    default:
+                        if (c == ' ' || delimiter == '<' && (c == '\n' || c == '\t')) {
+                            while (ndx < len && ((c = value.charAt(ndx)) == ' ' || (c == '\n' || c == '\t'))) {
+                                ndx++;
+                            }
+                            if (ndx < len) {
+                                sb.append(' ');
+                            }
+                        } else {
+                            if ((c == '\n' || c == '\t') && delimiter == '<') {
+                                sb.append('\n');
+                            } else {
+                                sb.append("&#x");
+                                sb.append(Integer.toHexString(c));
+                                sb.append(';');
+                            }
+                        }
+                }
+                lastndx = ndx;
+            }
+            if (ndx < len) {
+                specialChar = specials.indexOf(value.charAt(ndx++));
+            } else {
+                if (lastndx < len) {
+                    sb.append(value.substring(lastndx));
+                }
+                return sb.toString();
+            }
+        }
+    }
 
     /** Create new registered report object with type TEXT.
      * @param id Registered report id number.

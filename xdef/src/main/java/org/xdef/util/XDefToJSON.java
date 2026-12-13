@@ -10,6 +10,7 @@ import org.w3c.dom.Node;
 import org.xdef.XDConstants;
 import static org.xdef.XDConstants.XDEF41_NS_URI;
 import static org.xdef.XDConstants.XDEF42_NS_URI;
+import org.xdef.sys.Report;
 import org.xdef.sys.SUtils;
 import org.xdef.xml.KXmlUtils;
 import org.xdef.xon.XonUtils;
@@ -21,7 +22,7 @@ public class XDefToJSON {
 
     /** Modify string to XML text format. */
     private static String toXmlString(final String s) {
-        return KXmlUtils.toXmlText(SUtils.modifyString(SUtils.modifyString(s,"\r\n","\n"),"&#13;\n","\n"), '<', false);
+        return Report.toXmlText(SUtils.modifyString(SUtils.modifyString(s,"\r\n","\n"),"&#13;\n","\n"), '<', false);
     }
 
     /** Modify string to JSON format. */

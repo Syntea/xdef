@@ -3,11 +3,17 @@ package org.xdef.util.xsd2xd.xd;
 import org.xdef.xml.KDOMBuilder;
 import org.xdef.xml.KDOMUtils;
 import javax.xml.namespace.QName;
-import org.xdef.xml.KXmlUtils;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Map;
 import javax.xml.XMLConstants;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
@@ -38,9 +44,7 @@ public final class Utils extends KDOMUtils {
      * @throws NullPointerException if given node or element local name is null.
      * @throws IllegalArgumentException if given element local name is empty.
      */
-    public static boolean isElement(Node node,
-        String namespace,
-        String localName) {
+    public static boolean isElement(Node node, String namespace, String localName) {
         if (node == null) {
             throw new NullPointerException("Given node is null");
         }
@@ -53,8 +57,7 @@ public final class Utils extends KDOMUtils {
         return Node.ELEMENT_NODE ==
             node.getNodeType() && namespace == null || "".equals(namespace)
             ? node.getNamespaceURI() == null
-            : namespace.equals(node.getNamespaceURI())
-                && localName.equals(node.getLocalName());
+            : namespace.equals(node.getNamespaceURI()) && localName.equals(node.getLocalName());
     }
 
     /** Returns true if given child node is a valid child node of parent element with given namespace
@@ -66,9 +69,7 @@ public final class Utils extends KDOMUtils {
      * @throws NullPointerException if given child node or parent node local name is null.
      * @throws IllegalArgumentException if parent node local name is empty.
      */
-    public static boolean isChild(Node child,
-        String namespace,
-        String localName) {
+    public static boolean isChild(Node child, String namespace, String localName) {
         if (child == null) {
             throw new NullPointerException("Given child node is null");
         }
@@ -76,8 +77,7 @@ public final class Utils extends KDOMUtils {
             throw new NullPointerException("Given parent local name is null");
         }
         if (localName.length() == 0) {
-            throw new IllegalArgumentException(
-                "Given parent local name is empty");
+            throw new IllegalArgumentException("Given parent local name is empty");
         }
         Node parent = child.getParentNode();
         return isElement(parent, namespace, localName);
@@ -89,27 +89,21 @@ public final class Utils extends KDOMUtils {
      * @param localName attribute local name.
      * @return attribute value.
      * @throws NullPointerException if given node or attribute local name is null.
-     * @throws IllegalArgumentException if given attribute local name is empty
-     * or given node is not an element node or if given node does not contain attribute with such namespace
-     * and local name.
+     * @throws IllegalArgumentException if given attribute local name is empty or given node is not an element node
+     * or if given node does not contain attribute with such namespace and local name.
      */
-    public static String getAttrValue(Node node,
-        String namespace,
-        String localName) {
+    public static String getAttrValue(Node node, String namespace, String localName) {
         if (node == null) {
             throw new NullPointerException("Given node is null");
         }
         if (localName == null) {
-            throw new NullPointerException(
-                "Given attribute local name is null");
+            throw new NullPointerException("Given attribute local name is null");
         }
         if (localName.length() == 0) {
-            throw new IllegalArgumentException(
-                "Given attribute local name is empty");
+            throw new IllegalArgumentException("Given attribute local name is empty");
         }
         if (Node.ELEMENT_NODE != node.getNodeType()) {
-            throw new IllegalArgumentException(
-                "Given node is not an element node");
+            throw new IllegalArgumentException("Given node is not an element node");
         }
         Element element = (Element) node;
         Attr attr = element.getAttributeNodeNS(namespace, localName);
@@ -132,18 +126,15 @@ public final class Utils extends KDOMUtils {
      * @throws NullPointerException if given parent element or attribute qualified name is null.
      * @throws IllegalArgumentException if given attribute qualified name is empty.
      */
-    public static Attr addAttr(Element parent, String namespace, String qName,
-            String value) {
+    public static Attr addAttr(Element parent, String namespace, String qName, String value) {
         if (parent == null) {
             throw new NullPointerException("Given parent element is null");
         }
         if (qName == null) {
-            throw new NullPointerException(
-                "Given attribute qualified name is null");
+            throw new NullPointerException("Given attribute qualified name is null");
         }
         if (qName.length() == 0) {
-            throw new IllegalArgumentException(
-                "Given attribute qualified name is empty");
+            throw new IllegalArgumentException("Given attribute qualified name is empty");
         }
         if (namespace == null || namespace.length() == 0) {
             return addAttr(parent, qName, value);
@@ -179,19 +170,16 @@ public final class Utils extends KDOMUtils {
             parent.setAttributeNode(attr);
             return attr;
         } catch (DOMException ex) {
-            throw new RuntimeException("Could not add namespace declaration "
-                    + "attribute to given parent element", ex);
+            throw new RuntimeException("Could not add namespace declaration attribute to given parent element", ex);
         }
     }
 
     /** Adds attribute with given name and given value to given parent element.
-     * If attribute with given already exists it sets value to given attribute
-     * value.
+     * If attribute with given already exists it sets value to given attribute value.
      * @param parent parent element to add attribute.
      * @param attrName name of attribute.
      * @param attrValue attribute value.
-     * @throws NullPointerException if given parent element or attribute name is
-     * null.
+     * @throws NullPointerException if given parent element or attribute name is null.
      * @throws IllegalArgumentException if given attribute name is empty.
      */
     public static void setAttr(Element parent,
@@ -204,8 +192,7 @@ public final class Utils extends KDOMUtils {
             throw new NullPointerException("Given attribute name is null");
         }
         if (attrName.length() == 0) {
-            throw new IllegalArgumentException(
-                "Given attribute name is empty");
+            throw new IllegalArgumentException("Given attribute name is empty");
         }
         Attr attr = parent.getAttributeNode(attrName);
         if (attr == null) {
@@ -216,25 +203,21 @@ public final class Utils extends KDOMUtils {
     }
 
     /** Returns node qualified name according to given prefix and local name.
-     * @param prefix qualified name prefix or null.
+     * @param pfx qualified name prefix or null.
      * @param localName qualified name local part.
      * @return full qualified name.
      */
-    public static String getNodeQName(String prefix, String localName) {
-        return new MyQName(prefix, localName).getQName();
-    }
+    public static String getNodeQName(String pfx, String localName) {return new MyQName(pfx, localName).getQName();}
 
     /** Add namespace declaration attribute with given prefix and namespace URI to given element.
      * @param element element to add namespace declaration.
-     * @param prefix prefix of namespace or null.
+     * @param pfx prefix of namespace or null.
      * @param namespaceURI namespace URI of namespace.
      * @return namespace declaration attribute declaration.
      * @throws NullPointerException if given element or namespace URI is null.
      * @throws IllegalArgumentException if given namespace URI is empty.
      */
-    public static Attr addNamespaceDecl(Element element,
-        String prefix,
-        String namespaceURI) {
+    public static Attr addNamespaceDecl(Element element, String pfx, String namespaceURI) {
         if (element == null) {
             throw new NullPointerException("Given element node is null");
         }
@@ -244,19 +227,14 @@ public final class Utils extends KDOMUtils {
         if (namespaceURI.length() == 0) {
             throw new IllegalArgumentException("Given namespace URI is empty");
         }
-        if (prefix == null || prefix.length() == 0) {
-            return Utils.addAttr(element,
-                XMLConstants.XMLNS_ATTRIBUTE_NS_URI,
-                "xmlns", namespaceURI);
+        if (pfx == null || pfx.length() == 0) {
+            return Utils.addAttr(element, XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns", namespaceURI);
         } else {
-            return Utils.addAttr(element,
-                XMLConstants.XMLNS_ATTRIBUTE_NS_URI,
-                "xmlns:" + prefix, namespaceURI);
+            return Utils.addAttr(element, XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns:" + pfx, namespaceURI);
         }
     }
 
-    /** Add namespace declaration with given namespace URI to element node and return prefix for that
-     * namespace declaration.
+    /** Add namespace declaration with given namespace URI to element node and return prefix for that namespace.
      * @param element element to add namespace declaration.
      * @param namespaceURI namespace URI of declaration.
      * @return namespace prefix.
@@ -272,24 +250,20 @@ public final class Utils extends KDOMUtils {
         }
         for (int i = 0; i < prefixes.length(); i++) {
             for (int j = 0; j < prefixes.length(); j++) {
-                String prefix = prefixes.substring(i, i + 1)
-                        + prefixes.substring(j, j + 1);
+                String prefix = prefixes.substring(i, i + 1) + prefixes.substring(j, j + 1);
                 if (addNamespaceDecl(element, prefix, namespaceURI) != null) {
                     return prefix;
                 }
             }
         }
-        throw new RuntimeException(
-            "Could not add namespace declaration to given element node");
+        throw new RuntimeException( "Could not add namespace declaration to given element node");
     }
 
     /** Adds given element at first position to given parent element.
      * @param parent element to add to.
      * @param inserted element to add.
-     * @throws NullPointerException if given parent element or inserted element
-     * is null.
-     * @throws RuntimeException if cannot add given inserted element to given
-     * parent element.
+     * @throws NullPointerException if given parent element or inserted element is null.
+     * @throws RuntimeException if cannot add given inserted element to given parent element.
      */
     public static void insertFirst(Element parent, Element inserted) {
         if (parent == null) {
@@ -306,8 +280,7 @@ public final class Utils extends KDOMUtils {
                 parent.insertBefore(inserted, first);
             }
         } catch (DOMException ex) {
-            throw new RuntimeException(
-                "Could not add given element to parent", ex);
+            throw new RuntimeException("Could not add given element to parent", ex);
         }
     }
 
@@ -315,9 +288,7 @@ public final class Utils extends KDOMUtils {
      * @param qualifiedName qualified name.
      * @return qualified name representation.
      */
-    public static MyQName parseQName(String qualifiedName) {
-        return MyQName.parseQName(qualifiedName);
-    }
+    public static MyQName parseQName(String qualifiedName) {return MyQName.parseQName(qualifiedName);}
 
     /** Returns namespace prefix of namespace declaration with given namespace URI in given context element.
      * If given element does not contain namespace declaration it looks in parent element.
@@ -356,8 +327,7 @@ public final class Utils extends KDOMUtils {
         Node parent = null;
         if (Node.ATTRIBUTE_NODE == contextNode.getNodeType()) {
             parent = ((Attr) contextNode).getOwnerElement();
-        } else if (Node.ELEMENT_NODE == contextNode.getNodeType()
-                || Node.TEXT_NODE == contextNode.getNodeType()) {
+        } else if (Node.ELEMENT_NODE == contextNode.getNodeType() || Node.TEXT_NODE == contextNode.getNodeType()) {
             parent = contextNode.getParentNode();
         }
         if (parent == null) {
@@ -373,9 +343,8 @@ public final class Utils extends KDOMUtils {
     /** Returns prefix of namespace declaration with given namespace URI in given node.
      * @param node node to search in.
      * @param namespaceURI namespace URI of namespace declaration.
-     * @return prefix of given namespace URI declaration if declaration exists, empty string if namespace
-     * is declared as default namespace or null if given node does not contain namespace declaration with
-     * given namespace URI.
+     * @return prefix of given namespace URI declaration if declaration exists, empty string if namespace is declared
+     * as default namespace or null if given node does not contain namespace declaration with given namespace URI.
      */
     private static String getNSPrefixInNode(Node node, String namespaceURI) {
         if (Node.ELEMENT_NODE == node.getNodeType()) {
@@ -394,8 +363,7 @@ public final class Utils extends KDOMUtils {
         return null;
     }
 
-    /** Return true if given element node has attribute node with given namespace URI and given
-     * local name declaration.
+    /** Return true if given element node has attribute node with given namespace URI and given local name declaration.
      * @param contextElem context element to search in.
      * @param attrNS attribute namespace URI or null.
      * @param attrLocalName attribute local name.
@@ -411,12 +379,10 @@ public final class Utils extends KDOMUtils {
             throw new NullPointerException("Given context element is null");
         }
         if (attrLocalName == null) {
-            throw new NullPointerException(
-                "Given attribute local name is null");
+            throw new NullPointerException("Given attribute local name is null");
         }
         if (attrLocalName.length() == 0) {
-            throw new IllegalArgumentException(
-                "Given attribute local name is empty");
+            throw new IllegalArgumentException("Given attribute local name is empty");
         }
         if (attrNS == null) {
             return contextElem.hasAttribute(attrLocalName);
@@ -427,21 +393,16 @@ public final class Utils extends KDOMUtils {
 
     /** Gets attribute name prefix of given attribute node.
      * @param attr attribute node to get prefix from.
-     * @return attribute name prefix or null if given attribute name
-     * does not contain prefix.
+     * @return attribute name prefix or null if given attribute name does not contain prefix.
      * @throws NullPointerException if given attribute is null.
      */
-    public static String getAttrPrefix(Attr attr) {
-        return getAttrQName(attr).getPrefix();
-    }
+    public static String getAttrPrefix(Attr attr) {return getAttrQName(attr).getPrefix();}
 
     /** Gets local name of given attribute node.
      * @param attr attribute node to get local name from.
      * @return attribute local name.
      */
-    public static String getAttrLocalName(Attr attr) {
-        return getAttrQName(attr).getLocalPart();
-    }
+    public static String getAttrLocalName(Attr attr) {return getAttrQName(attr).getLocalPart();}
 
     /** Gets qualified name representation of given attribute.
      * @param attr attribute to get qualified name from.
@@ -484,23 +445,24 @@ public final class Utils extends KDOMUtils {
         File folder = new File(path);
         if (folder.exists()) {
             if (!folder.isDirectory()) {
-                throw new IllegalArgumentException(
-                    "Given path is not a directory");
+                throw new IllegalArgumentException("Given path is not a directory");
             }
         } else {
             if (!folder.mkdir()) {
-                throw new RuntimeException(
-                    "Could not create folder with given path");
+                throw new RuntimeException("Could not create folder with given path");
             }
         }
         for (Map.Entry entry : schemas.entrySet()) {
-            String fName =
-                new File(path, (String) entry.getKey()).getAbsolutePath();
             try {
-                KXmlUtils.writeXml(fName, (Document)entry.getValue(),true,true);
-            } catch (IOException ex) {
-                throw new RuntimeException(
-                    "Could not write schema document", ex);
+                Transformer transformer = TransformerFactory.newInstance().newTransformer();
+                transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+                transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+                try (FileOutputStream out = new FileOutputStream(new File(path, (String) entry.getKey()))) {
+                    transformer.transform(new DOMSource((Document)entry.getValue()), new StreamResult(out));
+                }
+            } catch (IOException | TransformerException ex) {
+                throw new RuntimeException("Could not write schema document", ex);
             }
         }
     }
@@ -524,8 +486,7 @@ public final class Utils extends KDOMUtils {
         public MyQName(String name) {this(null, name);}
 
         /** Creates instance of QName with given prefix and local name.
-         * @param prefix qualified name prefix (if is empty then
-         * it is null).
+         * @param prefix qualified name prefix (if is empty then it is null).
          * @param name qualified name local part.
          * @throws NullPointerException if given name is null.
          * @throws IllegalArgumentException if given name is empty.
@@ -558,9 +519,7 @@ public final class Utils extends KDOMUtils {
         /** Returns full qualified name string as in XML.
          * @return full qualified name.
          */
-        public String getQName() {
-            return _prefix == null ? _name : _prefix + ":" + _name;
-        }
+        public String getQName() {return _prefix == null ? _name : _prefix + ":" + _name;}
 
         @Override
         public boolean equals(Object obj) {
@@ -571,8 +530,7 @@ public final class Utils extends KDOMUtils {
                 return false;
             }
             MyQName n = (MyQName) obj;
-            if (_prefix == null
-                ? n._prefix != null : !_prefix.equals(n._prefix)) {
+            if (_prefix == null ? n._prefix != null : !_prefix.equals(n._prefix)) {
                 return false;
             }
             return _name.equals(n._name);
@@ -582,20 +540,16 @@ public final class Utils extends KDOMUtils {
         public int hashCode() {
             if (_hashCode == 0) {
                 _hashCode = 541;
-                _hashCode = 541 * _hashCode
-                    + (_prefix == null ? 0 : _prefix.hashCode());
+                _hashCode = 541 * _hashCode + (_prefix == null ? 0 : _prefix.hashCode());
                 _hashCode = 541 * _hashCode + _name.hashCode();
             }
             return _hashCode;
         }
 
         @Override
-        public String toString() {
-            return "QName[prefix='" + _prefix + "', " + "name='" + _name + "']";
-        }
+        public String toString() {return "QName[prefix='" + _prefix + "', " + "name='" + _name + "']";}
 
-        /** Parses given qualified name as string and returns representation of
-         * qualified name.
+        /** Parses given qualified name as string and returns representation of qualified name.
          * @param qName qualified name as string.
          * @return representation of qualified name.
          * @throws NullPointerException if given qualified name is null.
@@ -603,8 +557,7 @@ public final class Utils extends KDOMUtils {
          */
         public static MyQName parseQName(String qName) {
             if (qName == null || qName.length() == 0) {
-                throw new IllegalArgumentException(
-                    "Given qualified name is empty");
+                throw new IllegalArgumentException("Given qualified name is empty");
             }
             String prefix;
             String name;

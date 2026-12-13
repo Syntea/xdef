@@ -1,7 +1,6 @@
 package org.xdef.sys;
 
 import org.xdef.msg.SYS;
-import org.xdef.xml.KXmlUtils;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -218,19 +217,17 @@ public class FileReportWriter implements ReportWriter {
         for (int i = 0; (rep=reader.getReport()) != null;) {
             if (i >= MAX_REPORTS) {
                 sb.append("\n&{&&");
-                sb.append(KXmlUtils.toXmlText(
-                    Report.text(null, "...").toXmlString(),'"',true));
+                sb.append(Report.toXmlText(Report.text(null, "...").toXmlString(),'"',true));
                 sb.append("&}");
                 sb.append("\n&{&&");
-                sb.append(KXmlUtils.toXmlText(Report.error(SYS.SYS013).toXmlString(), //Too many errors
-                    '"',true));
+                sb.append(Report.toXmlText(Report.error(SYS.SYS013).toXmlString(), '"',true)); //Too many errors
                 sb.append("&}");
                 break;
             } else if (warnings || rep.getType() == Report.ERROR || rep.getType() == Report.LIGHTERROR
                 || rep.getType() == Report.FATAL) {
                 i++;
                 sb.append("\n&{&&");
-                sb.append(KXmlUtils.toXmlText(rep.toXmlString(),'"',true));
+                sb.append(Report.toXmlText(rep.toXmlString(),'"',true));
                 sb.append("&}");
             }
         }
