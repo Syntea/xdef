@@ -42,7 +42,6 @@ public class TestXmlOutStream extends STester {
         KDOMBuilder kdb;
         ByteArrayInputStream bais;
         ByteArrayOutputStream baos;
-        OutputStreamWriter osw;
         Document doc;
         Element el;
         NodeList nl;
@@ -320,17 +319,15 @@ public class TestXmlOutStream extends STester {
 "  </soap:Body>\n"+
 "</soap:Envelope>");
         } catch (RuntimeException | IOException ex) {fail(ex);}
-         try {
+        try {
             bais = new ByteArrayInputStream("<?xml version=\"1.0\" ?>\n<Envelope/>".getBytes());
             doc = KXmlUtils.parseXml(bais);
-            osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "Cp1252");
-            KXmlUtils.writeXml(osw, doc.getDocumentElement());
+            KXmlUtils.writeXml(new OutputStreamWriter(new ByteArrayOutputStream(), "Cp1252"), doc.getDocumentElement());
         } catch (IOException ex) {fail(ex);}
         try {
             bais = new ByteArrayInputStream("<?xml version=\"1.0\" ?>\n<Envelope/>".getBytes());
             doc = KXmlUtils.parseXml(bais);
-            osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "Cp1254");
-            KXmlUtils.writeXml(osw, doc.getDocumentElement());
+            KXmlUtils.writeXml(new OutputStreamWriter(new ByteArrayOutputStream(), "Cp1254"), doc.getDocumentElement());
         } catch (IOException ex) {fail(ex);}
         try {
             el = KXmlUtils.parseXml("<a>\r\nxxx\r\n  yy  y\r\n</a>").getDocumentElement();
@@ -339,9 +336,8 @@ public class TestXmlOutStream extends STester {
             KXmlUtils.writeXml(sw, "UTF-8", el, null, false, false, true);
             sw.close();
             assertEq("<a>\nxxx\n  yy  y\n</a>", sw.toString());
-            osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "UTF-8");
-            KXmlUtils.writeXml(osw, el, false, false, true);
-            osw.close();
+            KXmlUtils.writeXml(new OutputStreamWriter(baos = new ByteArrayOutputStream(), "UTF-8"),
+                el, false, false, true);
             assertEq("<a>\nxxx\n  yy  y\n</a>", baos.toString());
         } catch (IOException ex) {fail(ex);}
 
@@ -379,24 +375,24 @@ public class TestXmlOutStream extends STester {
         try {
             xml = "<X z = 'Žíznivý kůň skákal přes kaluže'>Žíznivý kůň skákal přes kaluže</X>";
             assertEq(xml, el = KXmlUtils.parseXml(xml).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "US-ASCII"), el);
+            KXmlUtils.writeXml(new OutputStreamWriter(baos = new ByteArrayOutputStream(), "US-ASCII"), el);
             s = new String(baos.toByteArray(), "US-ASCII");
             assertEq(s, "<?xml version=\"1.0\" encoding=\"US-ASCII\"?>"
                 + "<X z=\"&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e\">"
                 + "&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e</X>");
             assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "windows-1251"), el);
+            KXmlUtils.writeXml(new OutputStreamWriter(baos = new ByteArrayOutputStream(), "windows-1251"), el);
             s = new String(baos.toByteArray(), "windows-1251");
             assertEq(s, "<?xml version=\"1.0\" encoding=\"windows-1251\"?>"
                 + "<X z=\"&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e\">"
                 + "&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e</X>");
             assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "windows-1250"), el);
+            KXmlUtils.writeXml(new OutputStreamWriter(baos = new ByteArrayOutputStream(), "windows-1250"), el);
             s = new String(baos.toByteArray(), "windows-1250");
             assertEq(s, "<?xml version=\"1.0\" encoding=\"windows-1250\"?>"
                 + "<X z=\"Žíznivý kůň skákal přes kaluže\">Žíznivý kůň skákal přes kaluže</X>");
             assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "UTF-8"), el);
+            KXmlUtils.writeXml(new OutputStreamWriter(baos = new ByteArrayOutputStream(), "UTF-8"), el);
             s = new String(baos.toByteArray(), "UTF-8");
             assertEq(s, "<X z=\"Žíznivý kůň skákal přes kaluže\">Žíznivý kůň skákal přes kaluže</X>");
             assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
