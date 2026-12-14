@@ -113,8 +113,8 @@ public class XDefToJSON {
 
             }
         }
-        sb.append("<").append(xdPrefix).append(":def");
-        sb.append(" xmlns:").append(xdPrefix).append("='").append(xdNamespace).append("'");
+        sb.append("<").append(xdPrefix).append(":def")
+            .append(" xmlns:").append(xdPrefix).append("='").append(xdNamespace).append("'");
         if (xdNamespace == null || xdNamespace.isEmpty()) {
             throw new RuntimeException("Incorrect X-definition namespace: \"" + map + "\"");
         }
@@ -125,7 +125,7 @@ public class XDefToJSON {
             }
             if (key.equals("%jdef")) {
                 if (!(s = map.get(key).toString()).isEmpty()) {
-                    sb.append(" name='").append(map.get(key).toString().trim()).append("'");
+                    sb.append(" name='").append(s.trim()).append("'");
                 }
                 continue;
             }
@@ -148,9 +148,8 @@ public class XDefToJSON {
                 List list = (List) o;
                 map = (Map) list.get(0);
                 if (map.containsKey("%json")) {
-                    sb.append("\n  <").append(xdPrefix).append(":json name=");
-                    sb.append(toXmlString(XonUtils.toJsonString(map.values().iterator().next(), true)));
-                    sb.append(">");
+                    sb.append("\n  <").append(xdPrefix).append(":json name=")
+                        .append(toXmlString(XonUtils.toJsonString(map.values().iterator().next(), true))).append(">");
                     s = addLinePrefixes(toXmlString(XonUtils.toJsonString(list.get(1), true)), "  ");
                     if (s.endsWith("\n")) {
                         sb.append('\n');
@@ -171,16 +170,14 @@ public class XDefToJSON {
                         sb.append(" scope='local'");
                     }
                     sb.append(">");
-                    s = toXmlString(removeTrailingSpaces(o.toString()));
-                    sb.append(s);
+                    sb.append(s = toXmlString(removeTrailingSpaces(o.toString())));
                     if (s.length() > 100 || s.indexOf('\n') >= 0) {
                         sb.append("\n  ");
                     }
                     sb.append("</").append(xdPrefix).append(":declaration>\n");
                 } else if ((o = map.get("%component")) != null) {
                     sb.append("\n  <").append(xdPrefix).append(":component>");
-                    s = toXmlString(removeTrailingSpaces(o.toString()));
-                    sb.append(s);
+                    sb.append(s = toXmlString(removeTrailingSpaces(o.toString())));
                     if (s.length() > 100 || s.indexOf('\n') >= 0) {
                         sb.append("\n  ");
                     }
@@ -214,7 +211,7 @@ public class XDefToJSON {
         for (Object o: map.entrySet()) {
             Map.Entry e = (Map.Entry) o;
             String s = (String) e.getKey();
-            if (!key.equals(e.getKey())) {
+            if (!key.equals(s)) {
                 sb.append(" ").append(s).append("=\"");
                 sb.append(toXmlString(e.getValue().toString())).append("\"");
             }
@@ -244,7 +241,7 @@ public class XDefToJSON {
         Object o = map.get(key);
         sb.append(" name='").append(o.toString()).append("'");
         String s;
-        if ((s = (String) map.get(s="%extends")) != null) {
+        if ((s = (String) map.get("%extends")) != null) {
             sb.append(" extends='").append(s).append("'");
         }
         if ("%local_BNFGrammar".equals(key)) {
@@ -287,7 +284,7 @@ public class XDefToJSON {
         for (int i = 1; i < xd.size(); i++) {
             List list = (List) xd.get(i);
             map = (Map) list.get(0);
-            for (Object o : map.keySet()) {
+            for (Object o: map.keySet()) {
                 String key = (String) o;
                 switch (key) {
                     case "%jdef": sb.append(jsonXdefToXml(list)); continue;
@@ -369,20 +366,15 @@ public class XDefToJSON {
                         }
                         sb.append(n != null && "local".equals(n.getNodeValue()) ? "local_declaration" : "declaration");
                         sb.append("\": \"");
-                        s = toJsonString(removeTrailingSpaces(el.getTextContent()));
-                        sb.append(s);
-                        sb.append("\"");
+                        sb.append(s = toJsonString(removeTrailingSpaces(el.getTextContent()))).append("\"");
                         if (s.indexOf('\n') >= 0 || s.length() >= 100) {
                             sb.append("\n  ");
                         }
-                        sb.append("}");
-                        sb.append((n = getNextChildElement(el)) != null ? ",\n" : "\n");
+                        sb.append("}").append((n = getNextChildElement(el)) != null ? ",\n" : "\n");
                         continue;
                     case "component":
                         sb.append("\n{ \"%component\": \"");
-                        s = toJsonString(removeTrailingSpaces(el.getTextContent()));
-                        sb.append(s);
-                        sb.append("\"");
+                        sb.append(s = toJsonString(removeTrailingSpaces(el.getTextContent()))).append("\"");
                         if (s.indexOf('\n') >= 0 || s.length() >= 100) {
                             sb.append("\n  ");
                         }
@@ -412,8 +404,7 @@ public class XDefToJSON {
                             sb.append(", \"%extends\": \"").append(toJsonString(n.getNodeValue())).append("\"");
                         }
                         sb.append("}, \"");
-                        sb.append(s = toJsonString(removeTrailingSpaces(el.getTextContent())));
-                        sb.append("\"");
+                        sb.append(s = toJsonString(removeTrailingSpaces(el.getTextContent()))).append("\"");
                         if (s.indexOf('\n') >= 0 || s.length() >= 100) {
                             sb.append("\n");
                         }
@@ -428,8 +419,7 @@ public class XDefToJSON {
                         if (n != null) {
                             sb.append("\n[ {\"%json\": \"").append(n.getNodeValue());
                             sb.append("\"},");
-                            s = removeTrailingSpaces(el.getTextContent());
-                            sb.append(s);
+                            sb.append(s = removeTrailingSpaces(el.getTextContent()));
                             sb.append(s.length() < 100 && s.indexOf('\n') < 0 ? "]" : "\n]");
                             sb.append((n = getNextChildElement(el)) != null ? ",\n" : "\n");
                         } else {
