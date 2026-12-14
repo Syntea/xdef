@@ -3,25 +3,9 @@ package test.common.xml;
 import org.xdef.sys.STester;
 import org.xdef.xml.KXmlUtils;
 import org.xdef.xml.KXpathExpr;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStreamWriter;
-import java.io.StringWriter;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 import javax.xml.xpath.XPathConstants;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
-import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
@@ -30,7 +14,6 @@ import org.w3c.dom.NodeList;
 import org.xdef.sys.Report;
 import org.xdef.sys.ReportWriter;
 import static org.xdef.sys.STester.runTest;
-import org.xml.sax.SAXException;
 
 /** TestKXmlUtils
  * @author Vaclav Trojan
@@ -42,16 +25,13 @@ public class TestKXmlUtils extends STester {
     /** Run test and print error information. */
     @Override
     public void test() {
-        String s, xml;
+        String s;
         String source;
         Document doc;
         Node node;
         Attr attr;
         Element el, root, child;
         ReportWriter cmpResult;
-        DOMImplementation di;
-        ByteArrayOutputStream baos;
-        OutputStreamWriter osw;
         try { //toXmlText
             s = Report.toXmlText("<&'\"", '<', false);
             assertEq("&lt;&amp;'\"", s);
@@ -155,20 +135,6 @@ public class TestKXmlUtils extends STester {
                 fail(ex);
             }
         }
-        try {
-            ByteArrayInputStream bais = new ByteArrayInputStream("<?xml version=\"1.0\" ?>\n<Envelope/>".getBytes());
-            doc = KXmlUtils.parseXml(bais);
-            baos = new ByteArrayOutputStream();
-            osw = new OutputStreamWriter(baos, "Cp1252");
-            KXmlUtils.writeXml(osw, doc.getDocumentElement());
-        } catch (IOException ex) {fail(ex);}
-        try {
-            ByteArrayInputStream bais = new ByteArrayInputStream("<?xml version=\"1.0\" ?>\n<Envelope/>".getBytes());
-            doc = KXmlUtils.parseXml(bais);
-            baos = new ByteArrayOutputStream();
-            osw = new OutputStreamWriter(baos, "Cp1254");
-            KXmlUtils.writeXml(osw, doc.getDocumentElement());
-        } catch (IOException ex) {fail(ex);}
         try { //check getXPathPosition and resolveXPosition
             doc = KXmlUtils.parseXml("<a>x<b/>y<c/><b><c a = 'a'/></b></a>");
             node = KXmlUtils.resolveXPosition(doc, "/a[1]/b[2]");
@@ -261,18 +227,6 @@ public class TestKXmlUtils extends STester {
             }
         } catch (DOMException ex) {fail(ex);}
         try {
-            el = KXmlUtils.parseXml("<a>\r\nxxx\r\n  yy  y\r\n</a>").getDocumentElement();
-            assertEq("<a>\nxxx\n  yy  y\n</a>", KXmlUtils.nodeToString(el));
-            StringWriter sw = new StringWriter();
-            KXmlUtils.writeXml(sw, "UTF-8", el, null, false, false, true);
-            sw.close();
-            assertEq("<a>\nxxx\n  yy  y\n</a>", sw.toString());
-            osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "UTF-8");
-            KXmlUtils.writeXml(osw, el, false, false, true);
-            osw.close();
-            assertEq("<a>\nxxx\n  yy  y\n</a>", baos.toString());
-        } catch (IOException ex) {fail(ex);}
-        try {
             s = "<a><b a='a\"' b=\"b'\">\n\nxxx\n yy  y\n\n</b></a>";
             el = KXmlUtils.parseXml(s).getDocumentElement();
             assertEq(KXmlUtils.nodeToString(el, false), s);
@@ -320,62 +274,6 @@ public class TestKXmlUtils extends STester {
             nnm = KXmlUtils.getAttributesNS(el, "a.b");
             assertEq(1, nnm.getLength());
         } catch (DOMException ex) {fail(ex);}
-        try {
-            s = "Kůň " + (char)9 + (char)13 + " úpěl";
-            DocumentBuilderFactory bf = DocumentBuilderFactory.newInstance();
-            DocumentBuilder db = bf.newDocumentBuilder();
-            di = db.getDOMImplementation();
-            doc = di.createDocument(null, "root", null);
-            el = doc.getDocumentElement();
-            el.setAttribute("atr", s);
-            el.appendChild(doc.createTextNode(s));
-            TransformerFactory transFactory = TransformerFactory.newInstance();
-            Transformer transformer = transFactory.newTransformer();
-            StringWriter buffer = new StringWriter();
-            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-            transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-            transformer.transform(new DOMSource(el), new StreamResult(buffer));
-            s = buffer.toString().trim();
-            //ignore case if there is hexacecimal reprezentation
-            if (!("<root atr=\"Kůň &#9;&#13; úpěl\">Kůň " + (char)9 + "&#13; úpěl</root>").equals(s)
-                && !("<root atr=\"kůň &#x9;&#xd; úpěl\">kůň "+(char)9+"&#xd; úpěl</root>").equals(s.toLowerCase())) {
-                fail(s);
-            }
-            bf = DocumentBuilderFactory.newInstance();
-            db = bf.newDocumentBuilder();
-            InputStream is = new ByteArrayInputStream(s.getBytes("UTF-8"));
-            doc = db.parse(is);
-            el = doc.getDocumentElement();
-            assertEq("Kůň "+(char)9+(char)13+" úpěl", el.getAttribute("atr"));
-            assertEq("Kůň "+(char)9+(char)13+" úpěl", el.getChildNodes().item(0).getNodeValue());
-        } catch (TransformerException | IOException | ParserConfigurationException | DOMException | SAXException ex) {
-            fail(ex);
-        }
-        try {
-            xml = "<X z = 'Žíznivý kůň skákal přes kaluže'>Žíznivý kůň skákal přes kaluže</X>";
-            assertEq(xml, el = KXmlUtils.parseXml(xml).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "US-ASCII"), el);
-            s = new String(baos.toByteArray(), "US-ASCII");
-            assertEq(s, "<?xml version=\"1.0\" encoding=\"US-ASCII\"?>"
-                + "<X z=\"&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e\">"
-                + "&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e</X>");
-            assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "windows-1251"), el);
-            s = new String(baos.toByteArray(), "windows-1251");
-            assertEq(s, "<?xml version=\"1.0\" encoding=\"windows-1251\"?>"
-                + "<X z=\"&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e\">"
-                + "&#x17d;&#xed;zniv&#xfd; k&#x16f;&#x148; sk&#xe1;kal p&#x159;es kalu&#x17e;e</X>");
-            assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "windows-1250"), el);
-            s = new String(baos.toByteArray(), "windows-1250");
-            assertEq(s, "<?xml version=\"1.0\" encoding=\"windows-1250\"?>"
-                + "<X z=\"Žíznivý kůň skákal přes kaluže\">Žíznivý kůň skákal přes kaluže</X>");
-            assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-            KXmlUtils.writeXml(osw = new OutputStreamWriter(baos = new ByteArrayOutputStream(), "UTF-8"), el);
-            s = new String(baos.toByteArray(), "UTF-8");
-            assertEq(s, "<X z=\"Žíznivý kůň skákal přes kaluže\">Žíznivý kůň skákal přes kaluže</X>");
-            assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
-        } catch (IOException |  RuntimeException ex) {fail(ex);}
     }
 
     /** Run test

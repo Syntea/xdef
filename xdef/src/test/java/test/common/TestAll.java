@@ -18,7 +18,7 @@ import test.common.sys.TestSParser;
 import test.common.sys.TestSUtils;
 import test.common.xml.TestKDOMBuilder;
 import test.common.xml.TestKXmlUtils;
-import test.common.xml.TestXmOutStream;
+import test.common.xml.TestXmlOutStream;
 import test.XDTester;
 import test.common.bnf.TestJava;
 import test.common.xon.TestIni;
@@ -47,7 +47,7 @@ public class TestAll {
             // XML
             new TestKDOMBuilder(),
             new TestKXmlUtils(),
-            new TestXmOutStream(),
+            new TestXmlOutStream(),
             // XON/INI
             new TestXonUtil(),
             new TestIni(),
