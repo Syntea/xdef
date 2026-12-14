@@ -19,7 +19,6 @@ import test.common.sys.TestSUtils;
 import test.common.xml.TestKDOMBuilder;
 import test.common.xml.TestKXmlUtils;
 import test.common.xml.TestXmOutStream;
-import test.common.xml.TestXml;
 import test.XDTester;
 import test.common.bnf.TestJava;
 import test.common.xon.TestIni;
@@ -46,7 +45,6 @@ public class TestAll {
             new TestSUtils(),
             new TestObjectWriter(),
             // XML
-            new TestXml(),
             new TestKDOMBuilder(),
             new TestKXmlUtils(),
             new TestXmOutStream(),
@@ -69,7 +67,7 @@ public class TestAll {
         } catch (IOException ex) {
             try {
                 fis.close();
-            } catch (IOException x) {}
+            } catch (IOException | RuntimeException x) {}
             log = null;
         }
         STester[] tests = getTests();

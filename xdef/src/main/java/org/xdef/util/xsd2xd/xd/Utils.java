@@ -4,22 +4,16 @@ import org.xdef.xml.KDOMBuilder;
 import org.xdef.xml.KDOMUtils;
 import javax.xml.namespace.QName;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Map;
 import javax.xml.XMLConstants;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
+import org.xdef.xml.KXmlUtils;
 
 /** Provides methods for working with XML documents.
  * @author Ilia Alexandrov
@@ -454,14 +448,8 @@ public final class Utils extends KDOMUtils {
         }
         for (Map.Entry entry : schemas.entrySet()) {
             try {
-                Transformer transformer = TransformerFactory.newInstance().newTransformer();
-                transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
-                transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-                try (FileOutputStream out = new FileOutputStream(new File(path, (String) entry.getKey()))) {
-                    transformer.transform(new DOMSource((Document)entry.getValue()), new StreamResult(out));
-                }
-            } catch (IOException | TransformerException ex) {
+                KXmlUtils.writeXml(new File(path, (String) entry.getKey()), (Document)entry.getValue());
+            } catch (IOException ex) {
                 throw new RuntimeException("Could not write schema document", ex);
             }
         }
