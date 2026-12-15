@@ -106,7 +106,7 @@ public class TestXmlOutStream extends STester {
 "<e e=\"1\">"+
 "<e1 e1=\"e1\" />"+
 "</e>"+
-"<f f=\"&amp;p\n\">"+
+"<f f=\"&amp;p\nřčšůáé\">"+
 "<g>"+
 "<h h=\"H\"/>"+
 "</g>"+
@@ -136,7 +136,7 @@ public class TestXmlOutStream extends STester {
             assertEq(s,
 "<?xml version=\"1.0\" encoding=\"windows-1250\" ?>\n"+
 "<!-- c1 --><a a=\"1\">\n"+
-"  <f f=\"&amp;p \">\n"+
+"  <f f=\"&amp;p řčšůáé\">\n"+
 "    <g>\n"+
 "      <h h=\"H\"/>\n"+
 "    </g>\n"+
