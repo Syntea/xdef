@@ -3,11 +3,17 @@ package org.xdef.component;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.GregorianCalendar;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 import org.w3c.dom.Element;
+import org.xdef.XDConstants;
 import static org.xdef.XDConstants.XON_NS_PREFIX;
 import static org.xdef.XDConstants.XON_NS_URI_W;
 import static org.xdef.XDConstants.XON_NS_URI_XD;
@@ -929,4 +935,49 @@ public class XComponentUtil {
      * @param v value to be added.
      */
     public static final void add(final XComponent xc, final String name, final Object v) {setx(xc, "add"+name, v);}
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // LocalDatetime utilities
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    /** Convert a LocalDateTime to a GregorianCalendar using the given TimeZone.
+     * @param local the LocalDateTime to datetimeFromLocal.
+     * @param zone the TimeZone to apply (may be null)
+     * @return SDatetime representing the same date/time in the given zone
+     */
+    public static final SDatetime datetimeFromLocal(final LocalDateTime local, final TimeZone zone) {
+        ZoneId zoneId;
+        if (zone == null) {
+            String s = System.getProperty(XDConstants.XDPROPERTY_DEFAULTZONE);
+            zoneId = s != null && !s.isEmpty() ? TimeZone.getTimeZone(s).toZoneId() : TimeZone.getDefault().toZoneId();
+        } else {
+            zoneId = zone.toZoneId();
+        }
+        ZonedDateTime zonedDateTime = local.atZone(zoneId); // Convert LocalDateTime to ZonedDateTime
+        return new SDatetime(GregorianCalendar.from(zonedDateTime));
+    }
+
+    /** Convert a SDatetime to LocalDateTime.
+     * @param datetime SDatetime containig date and/or time.
+     * @param zone the TimeZone to apply (may be null)
+     * @return LocalDateTime created from this datetime.
+     */
+    public static final LocalDateTime localFromDatetime(final SDatetime datetime, final TimeZone zone) {
+        TimeZone tz;
+        if (zone == null) {
+            String s = System.getProperty(XDConstants.XDPROPERTY_DEFAULTZONE);
+            tz = s != null && !s.isEmpty() ? TimeZone.getTimeZone(s) : TimeZone.getDefault();
+        } else {
+            tz = zone;
+        }
+        GregorianCalendar gc = datetime.toGregorianCalendar();
+        gc.setTimeZone(tz);
+        return LocalDateTime.of(gc.get(GregorianCalendar.YEAR),
+            gc.get(GregorianCalendar.MONTH),
+            gc.get(GregorianCalendar.DAY_OF_MONTH),
+            gc.get(GregorianCalendar.HOUR),
+            gc.get(GregorianCalendar.MINUTE),
+            gc.get(GregorianCalendar.SECOND),
+            gc.get(GregorianCalendar.MILLISECOND));
+    }
 }
