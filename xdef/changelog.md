@@ -1,5 +1,7 @@
 # Version ${version}, release-date ${release.date}
  * Fixed XML writing to a file with a code page parameter.
+ * Two new static methods have been implemented in the omponentUtils class: `datetimeFromLocal`, for converting
+ * a `LocalDate` to an `SDatetime`, and `localFromDatetime`, for converting an `SDatetime` to a `LocalDateTime`.
 
 # Version 42.2.50, release-date 2026-12-04
  * The `ignoreCharset` option has been added to the X-script for attributes or text nodes. This option causes
