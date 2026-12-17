@@ -231,24 +231,25 @@ public final class KXmlUtils extends KDOMUtils {
                         pos++;
                     }
                     break;
-                default:
-                    if (c < ' ' || encoding != null && !encoding.newEncoder().canEncode(c)) {
-                        out.write("&#x");
-                        String hx = Integer.toHexString(c);
-                        out.write(hx);
-                        out.write(';');
-                        pos += hx.length() + 3;
-                    } else {
-                        if (encoding != null && !encoding.newEncoder().canEncode(c)) {
-                            out.write("&#x");
-                            String hx = Integer.toHexString(c);
-                            out.write(hx);
-                            out.write(';');
+                default: {
+                    String hx;
+                    if (c < ' ') {
+                        out.write("&#x" + (hx =Integer.toHexString(c)) + ";");
+                        pos += hx.length() + 4;
+                    } else if (encoding != null && !encoding.newEncoder().canEncode(c)
+                        && !encoding.name().equals("UTF-8")) {
+                        if (Character.isHighSurrogate(c)) {
+                            hx = Integer.toHexString(text.codePointAt(j++));
                         } else {
-                            out.write(c); //default print char
+                            hx = Integer.toHexString(((int)c & 0x0000ffff));
                         }
+                        out.write("&#x" + hx + ';');
+                        pos += hx.length() + 4;
+                    } else {
+                        out.write(c); //default print char
                         pos++;
                     }
+                }
             }
         }
     }
@@ -281,15 +282,17 @@ public final class KXmlUtils extends KDOMUtils {
                         while (j + 1 < len && s.charAt(j + 1) == ' ') {
                             j++;
                         }
-                    } else {
-                        if (encoding != null && !encoding.newEncoder().canEncode(c)) {
-                            sb.append("&#x");
-                            String hx = Integer.toHexString(c);
-                            sb.append(hx);
-                            sb.append(';');
+                    } else if (encoding != null && !encoding.newEncoder().canEncode(c)
+                        && !encoding.name().equals("UTF-8")) {
+                        String hx;
+                        if (Character.isHighSurrogate(c)) {
+                            hx = Integer.toHexString(s.codePointAt(j++));
                         } else {
-                            sb.append(c); //default print char
+                            hx = Integer.toHexString(((int)c & 0x0000ffff));
                         }
+                        sb.append("&#x").append(hx).append(';');
+                    } else {
+                        sb.append(c); //default print char
                     }
                     continue;
             }
@@ -299,11 +302,15 @@ public final class KXmlUtils extends KDOMUtils {
                 if (c == delimiter) {
                     sb.append((delimiter == '"' ? "&quot;" : "&apos;"));
                 } else {
-                    if (encoding != null && !encoding.newEncoder().canEncode(c)) {
-                        sb.append("&#x");
-                        String hx = Integer.toHexString(c);
-                        sb.append(hx);
-                        sb.append(';');
+                    if (encoding != null && !encoding.newEncoder().canEncode(c)
+                        && !encoding.name().equals("UTF-8")) {
+                        String hx;
+                        if (Character.isHighSurrogate(c)) {
+                            hx = Integer.toHexString(s.codePointAt(j++));
+                        } else {
+                            hx = Integer.toHexString(((int)c & 0x0000ffff));
+                        }
+                        sb.append("&#x").append(hx).append(';');
                     } else {
                         sb.append(c);
                     }

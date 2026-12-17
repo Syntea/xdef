@@ -131,7 +131,7 @@ public class TestXmlOutStream extends STester {
             kout.writeElementEnd(el);
             kout.writeXmlTail(doc);
             kout.closeStream();
-            s = baos.toString();
+            s = new String(baos.toByteArray(), "windows-1250");
             kdb.parse(s);
             assertEq(s,
 "<?xml version=\"1.0\" encoding=\"windows-1250\" ?>\n"+
@@ -395,6 +395,29 @@ public class TestXmlOutStream extends STester {
             assertEq(s, "<X z=\"Žíznivý kůň skákal přes kaluže\">Žíznivý kůň skákal přes kaluže</X>");
             assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
         } catch (IOException |  RuntimeException ex) {fail(ex);}
+        try { // test Code units vs code points
+            for (String encoding : new String[]{"UTF-8", "US-ASCII", "ISO-8859-2", "windows-1250"}) {
+                for (int cp : new int[] {0x1F600, 0x1D11E, 0x20000, 0x10FFFF}) { //code points
+                    String text = new String(Character.toChars(cp));
+                    doc = KXmlUtils.newDocument();
+                    el = doc.createElement("a");
+                    el.setAttribute("b", text);
+                    el.appendChild(doc.createTextNode(text));
+                    doc.appendChild(el);
+                    StringWriter sw = new StringWriter();
+                    KXmlUtils.writeXml(sw, encoding, el, null, true, false, false);
+                    xml = sw.toString();
+                    Element el1 = KXmlUtils.parseXml(xml).getDocumentElement();
+                    if (el.getAttribute("b").equals(el1.getAttribute("b"))
+                        && el.getTextContent().equals(el1.getTextContent())) {
+                        continue;
+                    }
+                    fail(encoding + ", cp: " + cp + ", U+" + Integer.toHexString(cp).toUpperCase()
+                        + "\nhigh: "+Integer.toHexString(text.charAt(0))+", low:"+Integer.toHexString(text.charAt(1))
+                        + "\nXML:\n" + xml);
+                }
+            }
+        } catch (Exception ex) {fail(ex);}
     }
 
     /** Run test
