@@ -40,10 +40,11 @@ public class TestAll {
             log = new PrintStream(fis);
         } catch (IOException ex) {
             try {
-                fis.close();
+                if (fis != null) fis.close();
             } catch (IOException x) {}
             log = null;
         }
+        System.getProperties().remove(XDConstants.XDPROPERTY_DEFAULTZONE);
         XDTester[] tests = getTests();
         String xdNS = XDTester._xdNS;
         XDTester._xdNS = XDConstants.XDEF42_NS_URI;

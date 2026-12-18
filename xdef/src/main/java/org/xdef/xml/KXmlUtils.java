@@ -237,12 +237,9 @@ public final class KXmlUtils extends KDOMUtils {
                         out.write("&#x" + (hx =Integer.toHexString(c)) + ";");
                         pos += hx.length() + 4;
                     } else if (encoding != null && !encoding.newEncoder().canEncode(c)
-                        && !encoding.name().equals("UTF-8")) {
-                        if (Character.isHighSurrogate(c)) {
-                            hx = Integer.toHexString(text.codePointAt(j++));
-                        } else {
-                            hx = Integer.toHexString(((int)c & 0x0000ffff));
-                        }
+                        && !encoding.name().startsWith("UTF-")) {
+                        hx = Character.isHighSurrogate(c) ? Integer.toHexString(text.codePointAt(j++))
+                            : Integer.toHexString(((int)c & 0x0000ffff));
                         out.write("&#x" + hx + ';');
                         pos += hx.length() + 4;
                     } else {
@@ -283,13 +280,10 @@ public final class KXmlUtils extends KDOMUtils {
                             j++;
                         }
                     } else if (encoding != null && !encoding.newEncoder().canEncode(c)
-                        && !encoding.name().equals("UTF-8")) {
+                        && !encoding.name().startsWith("UTF-")) {
                         String hx;
-                        if (Character.isHighSurrogate(c)) {
-                            hx = Integer.toHexString(s.codePointAt(j++));
-                        } else {
-                            hx = Integer.toHexString(((int)c & 0x0000ffff));
-                        }
+                        hx = Character.isHighSurrogate(c) ? Integer.toHexString(s.codePointAt(j++))
+                            : Integer.toHexString(((int)c & 0x0000ffff));
                         sb.append("&#x").append(hx).append(';');
                     } else {
                         sb.append(c); //default print char
@@ -303,13 +297,9 @@ public final class KXmlUtils extends KDOMUtils {
                     sb.append((delimiter == '"' ? "&quot;" : "&apos;"));
                 } else {
                     if (encoding != null && !encoding.newEncoder().canEncode(c)
-                        && !encoding.name().equals("UTF-8")) {
-                        String hx;
-                        if (Character.isHighSurrogate(c)) {
-                            hx = Integer.toHexString(s.codePointAt(j++));
-                        } else {
-                            hx = Integer.toHexString(((int)c & 0x0000ffff));
-                        }
+                        && !encoding.name().startsWith("UTF-")) {
+                        String hx = Character.isHighSurrogate(c) ? Integer.toHexString(s.codePointAt(j++))
+                            : Integer.toHexString(((int)c & 0x0000ffff));
                         sb.append("&#x").append(hx).append(';');
                     } else {
                         sb.append(c);

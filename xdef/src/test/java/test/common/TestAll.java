@@ -3,6 +3,7 @@ package test.common;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import org.xdef.XDConstants;
 import org.xdef.sys.STester;
 import test.common.bnf.TestBNF;
 import test.common.bnf.TestBNFJSON;
@@ -21,6 +22,7 @@ import test.common.xml.TestKXmlUtils;
 import test.common.xml.TestXmlOutStream;
 import test.XDTester;
 import test.common.bnf.TestJava;
+import test.common.sys.TestLocalDatetimeUtils;
 import test.common.xon.TestIni;
 
 /** Run all available basic tests for package org.xdef.sys.
@@ -43,6 +45,7 @@ public class TestAll {
             new TestErrorReporting(),
             new TestSParser(),
             new TestSUtils(),
+            new TestLocalDatetimeUtils(),
             new TestObjectWriter(),
             // XML
             new TestKDOMBuilder(),
@@ -61,6 +64,7 @@ public class TestAll {
     public static final int runTests(final String... args) {
         PrintStream log;
         FileOutputStream fis = null;
+        System.getProperties().remove(XDConstants.XDPROPERTY_DEFAULTZONE);
         try {
             fis = new FileOutputStream("testCommon.log");
             log = new PrintStream(fis);
