@@ -1,4 +1,5 @@
 # Version ${version}, release-date ${release.date}
+ .
 
 # Version 42.2.51, release-date 2026-12-18
  * Fixed XML writing to a file with a code page parameter.
