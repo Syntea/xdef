@@ -396,7 +396,7 @@ public class TestXmlOutStream extends STester {
             assertEq(xml, KXmlUtils.parseXml(s).getDocumentElement());
         } catch (IOException |  RuntimeException ex) {fail(ex);}
         try { // test Code units vs code points
-            for (String encoding : new String[]{"UTF-8", "US-ASCII", "ISO-8859-2", "windows-1250"}) {
+            for (String encoding : new String[]{"UTF-8", "UTF-16", "US-ASCII", "ISO-8859-2", "windows-1250"}) {
                 for (int cp : new int[] {0x1F600, 0x1D11E, 0x20000, 0x10FFFF}) { //code points
                     String text = new String(Character.toChars(cp));
                     doc = KXmlUtils.newDocument();

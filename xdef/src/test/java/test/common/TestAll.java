@@ -12,6 +12,7 @@ import test.common.bnf.TestXML;
 import test.common.bnf.TestXdScript;
 import test.common.xon.TestXonUtil;
 import test.common.sys.TestErrorReporting;
+import test.common.sys.TestLocalDatetimeUtils;
 import test.common.sys.TestObjectWriter;
 import test.common.sys.TestReport;
 import test.common.sys.TestSParser;
@@ -41,6 +42,7 @@ public class TestAll {
             // sys
             new TestReport(),
             new TestErrorReporting(),
+            new TestLocalDatetimeUtils(),
             new TestSParser(),
             new TestSUtils(),
             new TestObjectWriter(),
@@ -66,7 +68,7 @@ public class TestAll {
             log = new PrintStream(fis);
         } catch (IOException ex) {
             try {
-                fis.close();
+                if (fis != null) fis.close();
             } catch (IOException | RuntimeException x) {}
             log = null;
         }
