@@ -1,4 +1,4 @@
-# Version ${version}, release-date ${release.date}
+# Version 42.2.51, release-date 2026-12-18
  * Fixed XML writing to a file with a code page parameter.
  * Two new static methods have been implemented in the omponentUtils class: `datetimeFromLocal`, for converting
  * a `LocalDate` to an `SDatetime`, and `localFromDatetime`, for converting an `SDatetime` to a `LocalDateTime`.
