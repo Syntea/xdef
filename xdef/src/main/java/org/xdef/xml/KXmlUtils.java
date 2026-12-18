@@ -237,7 +237,7 @@ public final class KXmlUtils extends KDOMUtils {
                         out.write("&#x" + (hx =Integer.toHexString(c)) + ";");
                         pos += hx.length() + 4;
                     } else if (encoding != null && !encoding.newEncoder().canEncode(c)
-                        && !encoding.name().equals("UTF-8")) {
+                        && !encoding.name().startsWith("UTF-")) {
                         if (Character.isHighSurrogate(c)) {
                             hx = Integer.toHexString(text.codePointAt(j++));
                         } else {
@@ -303,7 +303,7 @@ public final class KXmlUtils extends KDOMUtils {
                     sb.append((delimiter == '"' ? "&quot;" : "&apos;"));
                 } else {
                     if (encoding != null && !encoding.newEncoder().canEncode(c)
-                        && !encoding.name().equals("UTF-8")) {
+                        && !encoding.name().startsWith("UTF-")) {
                         String hx;
                         if (Character.isHighSurrogate(c)) {
                             hx = Integer.toHexString(s.codePointAt(j++));
