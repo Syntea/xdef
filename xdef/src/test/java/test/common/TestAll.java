@@ -3,6 +3,7 @@ package test.common;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import org.xdef.XDConstants;
 import org.xdef.sys.STester;
 import test.common.bnf.TestBNF;
 import test.common.bnf.TestBNFJSON;
@@ -12,7 +13,6 @@ import test.common.bnf.TestXML;
 import test.common.bnf.TestXdScript;
 import test.common.xon.TestXonUtil;
 import test.common.sys.TestErrorReporting;
-import test.common.sys.TestLocalDatetimeUtils;
 import test.common.sys.TestObjectWriter;
 import test.common.sys.TestReport;
 import test.common.sys.TestSParser;
@@ -22,6 +22,7 @@ import test.common.xml.TestKXmlUtils;
 import test.common.xml.TestXmlOutStream;
 import test.XDTester;
 import test.common.bnf.TestJava;
+import test.common.sys.TestLocalDatetimeUtils;
 import test.common.xon.TestIni;
 
 /** Run all available basic tests for package org.xdef.sys.
@@ -42,9 +43,9 @@ public class TestAll {
             // sys
             new TestReport(),
             new TestErrorReporting(),
-            new TestLocalDatetimeUtils(),
             new TestSParser(),
             new TestSUtils(),
+            new TestLocalDatetimeUtils(),
             new TestObjectWriter(),
             // XML
             new TestKDOMBuilder(),
@@ -63,12 +64,13 @@ public class TestAll {
     public static final int runTests(final String... args) {
         PrintStream log;
         FileOutputStream fis = null;
+        System.getProperties().remove(XDConstants.XDPROPERTY_DEFAULTZONE);
         try {
             fis = new FileOutputStream("testCommon.log");
             log = new PrintStream(fis);
         } catch (IOException ex) {
             try {
-                if (fis != null) fis.close();
+                fis.close();
             } catch (IOException | RuntimeException x) {}
             log = null;
         }

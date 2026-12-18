@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.xdef.XDConstants;
 import org.xdef.XDFactory;
 import org.xdef.impl.code.DefXQueryExpr;
 
@@ -40,7 +41,8 @@ public class TestAll {
 
     /** Run all tests directly */
     private static void mainTest() {
-        beforeTests();
+       System.getProperties().remove(XDConstants.XDPROPERTY_DEFAULTZONE);
+       beforeTests();
         new TestAll().testCommon();
         new TestAll().testXdef();
         new TestAll().testXDUtils();

@@ -24,7 +24,7 @@ public class TestAllFull {
             log = new PrintStream(fis);
         } catch (IOException ex) {
             try {
-                fis.close();
+                if (fis != null) fis.close();
             } catch (IOException x) {}
             log = null;
         }
@@ -40,16 +40,13 @@ public class TestAllFull {
             tests, "package xdutils", XDTester.getFulltestMode(), args);
         XDTester._xdNS = XDConstants.XDEF40_NS_URI;
         System.out.println("[INFO] Testing Xdefinition utilities version 4.0");
-        result += XDTester.runTests(System.out, System.err, log,
-            tests, "package xdutils", XDTester.getFulltestMode(), args);
+        result += XDTester.runTests(System.out,System.err,log,tests,"package xdutils",XDTester.getFulltestMode(),args);
         XDTester._xdNS = XDConstants.XDEF41_NS_URI;
         System.out.println("[INFO] Testing Xdefinition utilities version 4.1");
-        result += XDTester.runTests(System.out, System.err, log,
-            tests, "package xdutils", XDTester.getFulltestMode(), args);
+        result += XDTester.runTests(System.out,System.err,log,tests,"package xdutils",XDTester.getFulltestMode(),args);
         XDTester._xdNS = XDConstants.XDEF42_NS_URI;
         System.out.println("[INFO] Testing Xdefinition utilities version 4.2");
-        result += XDTester.runTests(System.out, System.err, log,
-            tests, "package xdutils", XDTester.getFulltestMode(), args);
+        result += XDTester.runTests(System.out,System.err,log,tests,"package xdutils",XDTester.getFulltestMode(),args);
         if (log!= null) {
             log.close();
         }

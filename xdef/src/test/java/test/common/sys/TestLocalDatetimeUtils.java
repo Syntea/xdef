@@ -9,6 +9,7 @@ import java.util.TimeZone;
 import org.xdef.XDConstants;
 import org.xdef.component.XComponentUtil;
 import org.xdef.sys.SDatetime;
+import static org.xdef.sys.STester.runTest;
 import test.XDTester;
 
 /**
@@ -45,6 +46,7 @@ public class TestLocalDatetimeUtils extends XDTester {
             ldt = ((GregorianCalendar) sdt.getCalendar()).toZonedDateTime().toLocalDateTime();
             assertEq("2026-12-07T17:50:31.325", ldt.toString());
         } catch (Exception ex) {fail(ex);}
+        System.getProperties().remove(XDConstants.XDPROPERTY_DEFAULTZONE);
     }
 
     /** Run test

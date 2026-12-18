@@ -75,6 +75,7 @@ public class TestAll {
         String xdNS = XDTester._xdNS;
         XDTester._xdNS = XDConstants.XDEF42_NS_URI;
         System.out.println("[INFO] Testing X-definition version " + XDConstants.BUILD_VERSION);
+        System.getProperties().remove(XDConstants.XDPROPERTY_DEFAULTZONE);
         int result = STester.runTests(System.out, System.err, log,
             tests, "package xdef", XDTester.getFulltestMode(), args);
         if (log != null) {
