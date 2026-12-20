@@ -256,8 +256,8 @@ public class TestJsonXdef extends XDTester {
                 continue;
             }
             try { // parseJSON with X-component
-                xc = xp.createXDDocument(
-                    "Test"+id).xparseXComponent(f, Class.forName("test.common.json.component.Test"+id), null);
+                xc = xp.createXDDocument("Test"+id)
+                    .xparseXComponent(f, Class.forName("test.common.json.component.Test"+id), null);
                 assertEq("", chkCompoinentSerializable(xc));
                 reporter.clear();
                 o = XonUtils.xonToJson(xc.toXon());
@@ -291,8 +291,8 @@ public class TestJsonXdef extends XDTester {
                         + XonUtils.toJsonString(json) + "\n" + XonUtils.toJsonString(o) + "\n";
                 }
                 // test to parse XON from X-component
-                xc = xp.createXDDocument("Test"+id).jparseXComponent(xc.toXon(),
-                    Class.forName("test.common.json.component.Test"+id), null);
+                xc = xp.createXDDocument("Test"+id)
+                    .jparseXComponent(xc.toXon(), Class.forName("test.common.json.component.Test"+id), null);
                 assertEq("", chkCompoinentSerializable(xc));
                 if (!XonUtils.xonEqual(json, XonUtils.xonToJson(xc.toXon()))) {
                     result += (result.isEmpty() ? "" : "\n") + "Error X-component toJsjon " + id + "\n"
